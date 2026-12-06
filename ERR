@@ -1,5 +1,5 @@
-ERROR:  syntax error at or near "\"
-LINE 5: \restrict Ath6zUhS3JeQPBPYxHDV09vEAwwsobkgkcAfZPiTmmT6qv40MI...
+ERROR:  syntax error at or near "restrict"
+LINE 5: restrict tJHsucznVX5lEI9Boh6yKfWnNJ1ZWPIRnWnQ76CvbhbzFLAbhPi...
         ^ 
 
 SQL state: 42601
