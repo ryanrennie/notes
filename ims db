@@ -1,1 +1,1339 @@
 
+-- PostgreSQL Conversion of Inmate Management Database
+-- Compatible with PostgreSQL 12+
+-- Column names match the original MySQL export exactly
+
+-- Set schema and create database
+-- CREATE DATABASE inmatemanagement;
+-- \c inmatemanagement;
+
+-- Enable extensions for UUID support
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- ============================================================
+-- LOOKUP TABLES (Reference Data)
+-- ============================================================
+
+-- lookup_countries
+CREATE TABLE lookup_countries (
+    country_id SERIAL PRIMARY KEY,
+    country_code VARCHAR(2),
+    country VARCHAR(100) UNIQUE
+);
+
+-- lookup_towns - Keep composite key for uniqueness
+CREATE TABLE lookup_towns (
+    town_id SERIAL PRIMARY KEY,
+    community VARCHAR(100),
+    community_code VARCHAR(20),
+    region VARCHAR(20),
+    region_code VARCHAR(10),
+    latitude DECIMAL(10,8),
+    longtitude DECIMAL(11,8),
+    CONSTRAINT lookup_towns_community_region_key UNIQUE (community, region)
+);
+
+-- lookup_streets
+CREATE TABLE lookup_streets (
+    street_id SERIAL PRIMARY KEY,
+    street VARCHAR(40) UNIQUE
+);
+
+-- lookup_cities
+CREATE TABLE lookup_cities (
+    city_id SERIAL PRIMARY KEY,
+    city VARCHAR(40),
+    regional_cooperation VARCHAR(40)
+);
+
+-- lookup_classifications
+CREATE TABLE lookup_classifications (
+    classification_id SERIAL PRIMARY KEY,
+    classification VARCHAR(40) UNIQUE,
+    base_classification VARCHAR(10) NOT NULL,
+    classification_rank INTEGER NOT NULL
+);
+
+-- lookup_subclassifications
+CREATE TABLE lookup_subclassifications (
+    sub_class_id SERIAL PRIMARY KEY,
+    sub_class VARCHAR(40) UNIQUE
+);
+
+-- lookup_complexions
+CREATE TABLE lookup_complexions (
+    complexion_id SERIAL PRIMARY KEY,
+    complexion VARCHAR(20) UNIQUE
+);
+
+-- lookup_eyecolours
+CREATE TABLE lookup_eyecolours (
+    eyecolour_id SERIAL PRIMARY KEY,
+    eyecolour VARCHAR(20) UNIQUE
+);
+
+-- lookup_faceshape
+CREATE TABLE lookup_faceshape (
+    faceshape_id SERIAL PRIMARY KEY,
+    faceshape VARCHAR(40) UNIQUE
+);
+
+-- lookup_races
+CREATE TABLE lookup_races (
+    race_id SERIAL PRIMARY KEY,
+    race VARCHAR(20) UNIQUE
+);
+
+-- lookup_religions
+CREATE TABLE lookup_religions (
+    religion_id SERIAL PRIMARY KEY,
+    religion VARCHAR(40) UNIQUE
+);
+
+-- lookup_bodybuild
+CREATE TABLE lookup_bodybuild (
+    bodybuild_id SERIAL PRIMARY KEY,
+    build VARCHAR(40) UNIQUE
+);
+
+-- lookup_occupations
+CREATE TABLE lookup_occupations (
+    occupation_id SERIAL PRIMARY KEY,
+    occupation VARCHAR(60) UNIQUE
+);
+
+-- lookup_formsofid
+CREATE TABLE lookup_formsofid (
+    card_id SERIAL PRIMARY KEY,
+    id_card_type VARCHAR(30) UNIQUE
+);
+
+-- lookup_stations
+CREATE TABLE lookup_stations (
+    station_id SERIAL PRIMARY KEY,
+    station_name VARCHAR(60) UNIQUE,
+    prison_type VARCHAR(60),
+    intake_station VARCHAR(3) NOT NULL,
+    type_of_individuals_held VARCHAR(25) NOT NULL
+);
+
+-- lookup_intake_stations
+CREATE TABLE lookup_intake_stations (
+    intake_station_id SERIAL PRIMARY KEY,
+    intake_station_name VARCHAR(60) UNIQUE,
+    prison_type VARCHAR(60) NOT NULL
+);
+
+-- lookup_divisions
+CREATE TABLE lookup_divisions (
+    division_id SERIAL PRIMARY KEY,
+    division_name VARCHAR(20) NOT NULL,
+    station_id INTEGER,
+    remarks VARCHAR(100) NOT NULL
+);
+
+-- lookup_courts
+CREATE TABLE lookup_courts (
+    court_id SERIAL PRIMARY KEY,
+    court_name VARCHAR(40) UNIQUE
+);
+
+-- lookup_offences
+CREATE TABLE lookup_offences (
+    offence_id SERIAL PRIMARY KEY,
+    offence VARCHAR(100) UNIQUE
+);
+
+-- lookup_offence_categories
+CREATE TABLE lookup_offence_categories (
+    offenc_category_id SERIAL PRIMARY KEY,
+    primary_or_secondary VARCHAR(40) UNIQUE
+);
+
+-- lookup_courtdocuments
+CREATE TABLE lookup_courtdocuments (
+    document_id SERIAL PRIMARY KEY,
+    document VARCHAR(40) UNIQUE
+);
+
+-- lookup_courtorders
+CREATE TABLE lookup_courtorders (
+    court_order_id SERIAL PRIMARY KEY,
+    court_order VARCHAR(150) UNIQUE
+);
+
+-- lookup_discharged_reasons
+CREATE TABLE lookup_discharged_reasons (
+    discharge_reason_id SERIAL PRIMARY KEY,
+    reason VARCHAR(150) UNIQUE
+);
+
+-- lookup_bailtype
+CREATE TABLE lookup_bailtype (
+    bailtype_id SERIAL PRIMARY KEY,
+    bailtype VARCHAR(80) UNIQUE
+);
+
+-- lookup_embassy
+CREATE TABLE lookup_embassy (
+    embassy_id SERIAL PRIMARY KEY,
+    embassy VARCHAR(80) UNIQUE
+);
+
+-- lookup_illnesses
+CREATE TABLE lookup_illnesses (
+    id SERIAL PRIMARY KEY,
+    illness VARCHAR(60) UNIQUE,
+    communicable VARCHAR(3),
+    fatal VARCHAR(3)
+);
+
+-- lookup_doctor_and_institutions
+CREATE TABLE lookup_doctor_and_institutions (
+    id SERIAL PRIMARY KEY,
+    doctor_or_institution VARCHAR(100) UNIQUE
+);
+
+-- lookup_death_causes
+CREATE TABLE lookup_death_causes (
+    death_causes_id SERIAL PRIMARY KEY,
+    cause VARCHAR(100) UNIQUE
+);
+
+-- lookup_externalinstitutions
+CREATE TABLE lookup_externalinstitutions (
+    external_institution_id SERIAL PRIMARY KEY,
+    institution VARCHAR(60) UNIQUE,
+    address VARCHAR(100) NOT NULL,
+    phone VARCHAR(10) NOT NULL,
+    inst_type VARCHAR(40) NOT NULL,
+    region VARCHAR(255) NOT NULL
+);
+
+-- lookup_visit_types
+CREATE TABLE lookup_visit_types (
+    visit_type_id SERIAL PRIMARY KEY,
+    visit_type VARCHAR(60) UNIQUE
+);
+
+-- lookup_affiliate_relation
+CREATE TABLE lookup_affiliate_relation (
+    relation_id SERIAL PRIMARY KEY,
+    relation VARCHAR(100) UNIQUE
+);
+
+-- lookup_aquaintance_types
+CREATE TABLE lookup_aquaintance_types (
+    aq_type_id SERIAL PRIMARY KEY,
+    aquaintance_type VARCHAR(40) UNIQUE
+);
+
+-- Additional lookup tables for descriptive attributes
+CREATE TABLE lookup_hairstyles (
+    hairstyle_id SERIAL PRIMARY KEY,
+    hairstyle VARCHAR(40) UNIQUE
+);
+
+CREATE TABLE lookup_haircolours (
+    haircolour_id SERIAL PRIMARY KEY,
+    haircolour VARCHAR(20) UNIQUE
+);
+
+CREATE TABLE lookup_facialhair (
+    facialhair_id SERIAL PRIMARY KEY,
+    facialhair VARCHAR(40) UNIQUE
+);
+
+CREATE TABLE lookup_facialhaircolours (
+    facialhaircolour_id SERIAL PRIMARY KEY,
+    facialhaircolour VARCHAR(20) UNIQUE
+);
+
+CREATE TABLE lookup_ears (
+    ear_id SERIAL PRIMARY KEY,
+    ears VARCHAR(40) UNIQUE
+);
+
+CREATE TABLE lookup_eyebrows (
+    eyebrow_id SERIAL PRIMARY KEY,
+    eyebrows VARCHAR(40) UNIQUE
+);
+
+CREATE TABLE lookup_eyedefects (
+    eyedefect_id SERIAL PRIMARY KEY,
+    eyedefects VARCHAR(40) UNIQUE
+);
+
+CREATE TABLE lookup_nose (
+    nose_id SERIAL PRIMARY KEY,
+    nose VARCHAR(40) UNIQUE
+);
+
+CREATE TABLE lookup_mouth (
+    mouth_id SERIAL PRIMARY KEY,
+    mouth VARCHAR(40) UNIQUE
+);
+
+CREATE TABLE lookup_teeth (
+    teeth_id SERIAL PRIMARY KEY,
+    teeth VARCHAR(40) UNIQUE
+);
+
+CREATE TABLE lookup_chin (
+    chin_id SERIAL PRIMARY KEY,
+    chin VARCHAR(40) UNIQUE
+);
+
+CREATE TABLE lookup_forehead (
+    forehead_id SERIAL PRIMARY KEY,
+    forehead VARCHAR(40) UNIQUE
+);
+
+CREATE TABLE lookup_speech (
+    speech_id SERIAL PRIMARY KEY,
+    speech VARCHAR(40) UNIQUE
+);
+
+CREATE TABLE lookup_tattoos (
+    tattoo_id SERIAL PRIMARY KEY,
+    tattoos VARCHAR(40) UNIQUE
+);
+
+CREATE TABLE lookup_scars (
+    scar_id SERIAL PRIMARY KEY,
+    scars VARCHAR(40) UNIQUE
+);
+
+CREATE TABLE lookup_deformitiesoramputations (
+    deformitiesoramputation_id SERIAL PRIMARY KEY,
+    deformitiesoramputations VARCHAR(40) UNIQUE
+);
+
+CREATE TABLE lookup_pecularmarks_or_habits (
+    habits_id SERIAL PRIMARY KEY,
+    marks_or_habits VARCHAR(40) UNIQUE
+);
+
+-- lookup_training_programs
+CREATE TABLE lookup_training_programs (
+    id SERIAL PRIMARY KEY,
+    course VARCHAR(100) NOT NULL,
+    category VARCHAR(20) NOT NULL
+);
+
+-- lookup_training_institutions
+CREATE TABLE lookup_training_institutions (
+    id SERIAL PRIMARY KEY,
+    organisation VARCHAR(100) UNIQUE,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE NOT NULL DEFAULT CURRENT_DATE
+);
+
+-- lookup_course_types
+CREATE TABLE lookup_course_types (
+    id SERIAL PRIMARY KEY,
+    acronym VARCHAR(20) UNIQUE NOT NULL,
+    fullname VARCHAR(60) NOT NULL
+);
+
+-- lookup_diet_types
+CREATE TABLE lookup_diet_types (
+    id SERIAL PRIMARY KEY,
+    diet VARCHAR(60) NOT NULL
+);
+
+-- ============================================================
+-- CORE TABLES
+-- ============================================================
+
+-- inmates
+CREATE TABLE inmates (
+    kcn VARCHAR(255) NOT NULL,
+    inmate_id VARCHAR(40) PRIMARY KEY,
+    formof_id VARCHAR(40) NOT NULL,
+    first_name VARCHAR(40) NOT NULL,
+    last_name VARCHAR(40) NOT NULL,
+    other_name VARCHAR(40) NOT NULL,
+    gender VARCHAR(40) NOT NULL,
+    sub_classification VARCHAR(40) NOT NULL,
+    same_name_count INTEGER,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- addresses - Add region column for composite foreign key
+CREATE TABLE addresses (
+    address_id SERIAL PRIMARY KEY,
+    street VARCHAR(100) NOT NULL,
+    city VARCHAR(100) NOT NULL,
+    region VARCHAR(20),  -- Added for composite foreign key
+    country VARCHAR(100) NOT NULL,
+    other_address_info TEXT NOT NULL,
+    inmate_id VARCHAR(40) NOT NULL,
+    author VARCHAR(23) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- aliases
+CREATE TABLE aliases (
+    alias_id SERIAL PRIMARY KEY,
+    alias VARCHAR(100) NOT NULL,
+    inmate_id VARCHAR(255) NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- linkid
+CREATE TABLE linkid (
+    link_id SERIAL PRIMARY KEY,
+    first_link VARCHAR(40) NOT NULL,
+    second_link VARCHAR(40) NOT NULL
+);
+
+-- ============================================================
+-- DESCRIPTIVE DATA
+-- ============================================================
+
+-- descriptive
+CREATE TABLE descriptive (
+    descriptive_id SERIAL PRIMARY KEY,
+    complexion VARCHAR(20) NOT NULL,
+    height VARCHAR(10) NOT NULL,
+    metric_height VARCHAR(10) NOT NULL,
+    weight VARCHAR(10) NOT NULL,
+    metric_weight VARCHAR(10) NOT NULL,
+    occupation VARCHAR(40) NOT NULL,
+    literate VARCHAR(10) NOT NULL,
+    no_of_times_in_prison VARCHAR(20) NOT NULL,
+    no_of_times_in_prison_this_year VARCHAR(10) NOT NULL,
+    last_imprsonment VARCHAR(10) NOT NULL,
+    build VARCHAR(40) NOT NULL,
+    face_shape VARCHAR(40) NOT NULL,
+    eye_colour VARCHAR(40) NOT NULL,
+    spectacles VARCHAR(10) NOT NULL,
+    moustache VARCHAR(40) NOT NULL,
+    beard VARCHAR(40) NOT NULL,
+    children VARCHAR(10) NOT NULL,
+    foreigner VARCHAR(5) NOT NULL,
+    foreigner_country VARCHAR(100) NOT NULL,
+    religion VARCHAR(40) NOT NULL,
+    race VARCHAR(20) NOT NULL,
+    dob DATE,
+    inmate_id VARCHAR(40) NOT NULL UNIQUE,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- inmate_distinguishing_marks
+CREATE TABLE inmate_distinguishing_marks (
+    mark_id SERIAL PRIMARY KEY,
+    area_of_body VARCHAR(50),
+    mark_description TEXT,
+    inmate_id VARCHAR(40) NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- ============================================================
+-- AFFILIATES
+-- ============================================================
+
+-- affiliates
+-- Create affiliates table with foreign key constraint
+CREATE TABLE affiliates (
+    affiliates_pk SERIAL PRIMARY KEY,
+    affiliates_id VARCHAR(40) NOT NULL,
+    formof_id VARCHAR(40) NOT NULL,
+    firstname VARCHAR(40) NOT NULL,
+    lastname VARCHAR(40) NOT NULL,
+    othername VARCHAR(40) NOT NULL,
+    relation VARCHAR(100) NOT NULL,
+    gender VARCHAR(20) NOT NULL,
+    contact VARCHAR(50) NOT NULL,
+    affiliate_email VARCHAR(100) NOT NULL,
+    notes TEXT NOT NULL,
+    inmate_id VARCHAR(40) NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE,
+    
+    -- Add foreign key constraint
+    CONSTRAINT fk_affiliates_inmate 
+        FOREIGN KEY (inmate_id) 
+        REFERENCES inmates(inmate_id)
+        ON DELETE CASCADE
+);
+
+CREATE TABLE affiliate_address (
+    affiliate_address_id SERIAL PRIMARY KEY,
+    street VARCHAR(255),
+    city VARCHAR(100),
+    country VARCHAR(100),
+    affiliates_id INTEGER,
+    author VARCHAR(100),
+    entry_date DATE,
+    CONSTRAINT fk_affiliate_address_affiliation 
+        FOREIGN KEY (affiliates_id) 
+        REFERENCES affiliates(affiliates_pk)
+        ON DELETE CASCADE
+);
+
+-- Create index for performance
+CREATE INDEX idx_affiliate_address_affiliates_id ON affiliate_address(affiliates_id);
+
+-- affiliates_id_cards
+CREATE TABLE affiliates_id_cards (
+    id_card_id SERIAL PRIMARY KEY,
+    id_number VARCHAR(20),
+    id_type VARCHAR(30),
+    affiliates_id INTEGER NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE,
+    frontimage VARCHAR(100) NOT NULL,
+    backimage VARCHAR(100) NOT NULL,
+    deleted_at TIMESTAMP
+);
+
+-- lookup_affiliate_images
+CREATE TABLE lookup_affiliate_images (
+    images_id SERIAL PRIMARY KEY,
+    links VARCHAR(100) UNIQUE,
+    affiliate_id INTEGER
+);
+
+-- ============================================================
+-- ALLOCATIONS
+-- ============================================================
+
+-- allocations
+CREATE TABLE allocations (
+    allocation_id SERIAL PRIMARY KEY,
+    station VARCHAR(60) NOT NULL,
+    division VARCHAR(100) NOT NULL,
+    cell VARCHAR(60) NOT NULL,
+    date_allocated DATE,
+    inmate_id VARCHAR(40),
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    remarks VARCHAR(255) NOT NULL
+);
+
+-- ============================================================
+-- WARRANT AND COURT RELATED
+-- ============================================================
+
+-- warrant
+CREATE TABLE warrant (
+    warrant_id SERIAL PRIMARY KEY,
+    convict_number VARCHAR(10) NOT NULL,
+    case_number VARCHAR(2000) NOT NULL,
+    court VARCHAR(100) NOT NULL,
+    classification VARCHAR(40) NOT NULL,
+    date_of_conviction DATE,
+    committal_date DATE,
+    epd DATE,
+    fd DATE,
+    court_date DATE,
+    nextassizes VARCHAR(3) DEFAULT 'No',
+    bail_status VARCHAR(100) NOT NULL,
+    special_approval VARCHAR(100) NOT NULL,
+    embassy VARCHAR(255) NOT NULL,
+    primaryoffence VARCHAR(100) NOT NULL,
+    cashalternatives DECIMAL(10,2) DEFAULT 0.00,
+    debtandcost DECIMAL(10,2) DEFAULT 0.00,
+    maintainance DECIMAL(10,2) DEFAULT 0.00,
+    fine DECIMAL(10,4) DEFAULT 0.0000,
+    compensation DECIMAL(19,2) DEFAULT 0.00,
+    _years INTEGER DEFAULT 0,
+    _months INTEGER DEFAULT 0,
+    _days INTEGER DEFAULT 0,
+    _weeks INTEGER DEFAULT 0,
+    nature_of_sentence VARCHAR(255) NOT NULL,
+    sentence_run VARCHAR(255) NOT NULL,
+    bws DECIMAL(10,2) DEFAULT 0.00,
+    inmate_id VARCHAR(40) NOT NULL,
+    remarks TEXT,
+    highcout VARCHAR(40) NOT NULL,
+    highcout_casenumber VARCHAR(50) NOT NULL,
+    fine_payed_on_committal VARCHAR(10) NOT NULL,
+    bail_conditions VARCHAR(12000) NOT NULL,
+    dated DATE,
+    at_dpp_bw VARCHAR(25) NOT NULL,
+    received_or_returned DATE,
+    status VARCHAR(40) NOT NULL,
+    intakestation VARCHAR(60) NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- offences
+CREATE TABLE offences (
+    offence_id SERIAL PRIMARY KEY,
+    offence VARCHAR(100) NOT NULL,
+    offence_category VARCHAR(10) NOT NULL,
+    warrant_id INTEGER NOT NULL
+);
+
+-- secondaryoffence
+CREATE TABLE secondaryoffence (
+    secondary_offence_id SERIAL PRIMARY KEY,
+    secondaryoffences VARCHAR(100) NOT NULL,
+    warrant_id INTEGER
+);
+
+-- bail
+CREATE TABLE bail (
+    bailed_id SERIAL PRIMARY KEY,
+    date_bailed DATE,
+    bailed_on_committal VARCHAR(3) NOT NULL,
+    jp VARCHAR(100) NOT NULL,
+    justice_of_the_peace_id VARCHAR(100) NOT NULL,
+    deed_number VARCHAR(100) NOT NULL,
+    bail_type VARCHAR(100) NOT NULL,
+    bail_payment INTEGER NOT NULL,
+    surety VARCHAR(100) NOT NULL,
+    surety_idcard_number VARCHAR(100) NOT NULL,
+    judge_paper_and_approval VARCHAR(60) NOT NULL,
+    warrant_id INTEGER NOT NULL,
+    inmate_id VARCHAR(40) NOT NULL,
+    surety_address VARCHAR(100) NOT NULL,
+    electronic_monitoring VARCHAR(3) NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- appeal
+CREATE TABLE appeal (
+    appeal_id SERIAL PRIMARY KEY,
+    date_appeal DATE NOT NULL,
+    status VARCHAR(255) NOT NULL,
+    date_withdrawn DATE,
+    date_abandon DATE,
+    date_determined DATE,
+    warrant_id INTEGER NOT NULL,
+    inmate_id VARCHAR(40) NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- discharge
+CREATE TABLE discharge (
+    discharged_id SERIAL PRIMARY KEY,
+    date_discharged DATE,
+    discharge_reason VARCHAR(100) NOT NULL,
+    warrant_id INTEGER NOT NULL,
+    inmate_id VARCHAR(40) NOT NULL,
+    remarks TEXT NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- ============================================================
+-- REMANDED COURT DATES
+-- ============================================================
+
+-- remandedcourtdates
+CREATE TABLE remandedcourtdates (
+    remandedcourtdates_id SERIAL PRIMARY KEY,
+    warrant_id INTEGER NOT NULL,
+    case_number VARCHAR(255) NOT NULL,
+    court VARCHAR(100) NOT NULL,
+    date_to_attend DATE,
+    inmate_id VARCHAR(40) NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- ============================================================
+-- WRIT AND NOTES
+-- ============================================================
+
+-- writandnotes
+CREATE TABLE writandnotes (
+    court_order_id SERIAL PRIMARY KEY,
+    date_received DATE,
+    date_to_attend DATE,
+    court VARCHAR(255) NOT NULL,
+    document VARCHAR(255) NOT NULL,
+    courtorder VARCHAR(255) NOT NULL,
+    case_number VARCHAR(255) NOT NULL,
+    inmate_id VARCHAR(40) NOT NULL,
+    remarks TEXT NOT NULL,
+    status VARCHAR(255),
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- writandnotescourtdates
+CREATE TABLE writandnotescourtdates (
+    writandnotescourtdates_id SERIAL PRIMARY KEY,
+    writ_id INTEGER NOT NULL,
+    date_received DATE,
+    date_to_attend DATE,
+    remarks VARCHAR(255),
+    inmate_id VARCHAR(40) NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- courtorderdischarge
+CREATE TABLE courtorderdischarge (
+    courtorder_discharged_id SERIAL PRIMARY KEY,
+    date_discharged DATE,
+    discharge_reason VARCHAR(100),
+    courtorder_id INTEGER NOT NULL,
+    remarks TEXT,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- ============================================================
+-- ADJUDICATION AND REPORTS
+-- ============================================================
+
+-- adjudication_and_reports
+CREATE TABLE adjudication_and_reports (
+    id SERIAL PRIMARY KEY,
+    inmate_id VARCHAR(40) NOT NULL,
+    report VARCHAR(60) NOT NULL,
+    incident_date DATE NOT NULL,
+    station VARCHAR(60) NOT NULL,
+    action TEXT NOT NULL,
+    reporting_officer VARCHAR(40) NOT NULL,
+    outcome TEXT NOT NULL,
+    remarks TEXT NOT NULL,
+    author VARCHAR(23) NOT NULL,
+    entry_date DATE NOT NULL DEFAULT CURRENT_DATE
+);
+
+-- ============================================================
+-- DEATHS
+-- ============================================================
+
+-- deaths
+CREATE TABLE deaths (
+    death_id SERIAL PRIMARY KEY,
+    date_died DATE,
+    cause_of_death VARCHAR(100) NOT NULL,
+    station VARCHAR(60) NOT NULL,
+    location VARCHAR(100) NOT NULL,
+    remarks TEXT NOT NULL,
+    inmate_id VARCHAR(40) NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- ============================================================
+-- MEDICAL TABLES
+-- ============================================================
+
+-- medical_complaints
+CREATE TABLE medical_complaints (
+    id SERIAL PRIMARY KEY,
+    date_of_complaint DATE,
+    complaint VARCHAR(255),
+    treatment VARCHAR(150) NOT NULL,
+    inmate_id VARCHAR(40) NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE NOT NULL DEFAULT CURRENT_DATE
+);
+
+-- medical_diagnosis
+CREATE TABLE medical_diagnosis (
+    id SERIAL PRIMARY KEY,
+    date_of_diagnosis DATE,
+    illness VARCHAR(60),
+    treatment VARCHAR(150) NOT NULL,
+    doctor_or_institution VARCHAR(100),
+    inmate_id VARCHAR(40) NOT NULL,
+    remarks TEXT NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE NOT NULL DEFAULT CURRENT_DATE
+);
+
+-- restricted_diets
+CREATE TABLE restricted_diets (
+    id SERIAL PRIMARY KEY,
+    diet VARCHAR(60) NOT NULL,
+    duration VARCHAR(20) NOT NULL,
+    start_date DATE NOT NULL,
+    inmate_id VARCHAR(40) NOT NULL,
+    remarks VARCHAR(150) NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- ============================================================
+-- TRANSFERS
+-- ============================================================
+
+-- transferstoexternalinstitutions
+CREATE TABLE transferstoexternalinstitutions (
+    transfer_id SERIAL PRIMARY KEY,
+    institution VARCHAR(60) NOT NULL,
+    ins_section VARCHAR(100) NOT NULL,
+    date_transfered DATE,
+    duration VARCHAR(100) NOT NULL,
+    returned VARCHAR(100) NOT NULL,
+    returndate DATE,
+    remarks VARCHAR(255) NOT NULL,
+    inmate_id VARCHAR(40) NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- ============================================================
+-- VISITS
+-- ============================================================
+
+-- visits
+CREATE TABLE visits (
+    visit_id SERIAL PRIMARY KEY,
+    date_visited DATE,
+    time_visited VARCHAR(10) NOT NULL,
+    time_out VARCHAR(10) NOT NULL,
+    national_id VARCHAR(20) NOT NULL,
+    national_id_type VARCHAR(30) NOT NULL,
+    visit_type VARCHAR(15) NOT NULL,
+    visitor_email VARCHAR(100) NOT NULL,
+    station VARCHAR(60) NOT NULL,
+    refused_visit BOOLEAN NOT NULL DEFAULT FALSE,
+    cancelled_visit BOOLEAN NOT NULL DEFAULT FALSE,
+    visit_notes VARCHAR(255) NOT NULL,
+    affiliate_id INTEGER,
+    inmate_id VARCHAR(40),
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE
+);
+
+-- ============================================================
+-- PROGRAMS / TRAINING
+-- ============================================================
+
+-- programs
+CREATE TABLE programs (
+    id SERIAL PRIMARY KEY,
+    date_enrolled DATE,
+    course INTEGER NOT NULL,
+    achievment VARCHAR(20),
+    instructor VARCHAR(100),
+    institution VARCHAR(100) NOT NULL,
+    remarks TEXT,
+    inmate_id VARCHAR(40) NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE NOT NULL DEFAULT CURRENT_DATE
+);
+
+-- ============================================================
+-- ASSESSMENT AND WELFARE
+-- ============================================================
+
+-- assessment
+CREATE TABLE assessment (
+    assess_id SERIAL PRIMARY KEY,
+    type_of_assess VARCHAR(150) NOT NULL,
+    filename VARCHAR(150) NOT NULL,
+    file_path VARCHAR(255) NOT NULL,
+    inmate_id VARCHAR(40) NOT NULL,
+    author VARCHAR(20) NOT NULL,
+    entry_date DATE NOT NULL DEFAULT CURRENT_DATE
+);
+
+-- welfare
+CREATE TABLE welfare (
+    welfare_id SERIAL PRIMARY KEY,
+    type_of_report VARCHAR(255) NOT NULL,
+    filename VARCHAR(255) NOT NULL,
+    file_path VARCHAR(255) NOT NULL,
+    inmate_id VARCHAR(40) NOT NULL,
+    author VARCHAR(255) NOT NULL,
+    entry_date DATE NOT NULL DEFAULT CURRENT_DATE
+);
+
+-- ============================================================
+-- INMATE PROPERTY
+-- ============================================================
+
+-- inmateproperty
+CREATE TABLE inmateproperty (
+    property_id SERIAL PRIMARY KEY,
+    station VARCHAR(60),
+    description TEXT NOT NULL,
+    inmate_id VARCHAR(40) NOT NULL UNIQUE
+);
+
+-- ============================================================
+-- JP (Justice of Peace)
+-- ============================================================
+
+CREATE TABLE jp (
+    jpid SERIAL PRIMARY KEY,
+    jpname VARCHAR(40) NOT NULL,
+    district VARCHAR(40) NOT NULL
+);
+
+-- ============================================================
+-- AUDIT TABLES
+-- ============================================================
+
+-- auditlogin
+CREATE TABLE auditlogin (
+    log_id SERIAL PRIMARY KEY,
+    log_date_time TIMESTAMP,
+    type_of_log VARCHAR(8),
+    username VARCHAR(60)
+);
+
+-- auditinserts
+CREATE TABLE auditinserts (
+    insert_log_id SERIAL PRIMARY KEY,
+    log_date_time TIMESTAMP,
+    querystring TEXT,
+    username VARCHAR(60)
+);
+
+-- auditupdates
+CREATE TABLE auditupdates (
+    update_log_id SERIAL PRIMARY KEY,
+    log_date_time TIMESTAMP,
+    querystring TEXT,
+    username VARCHAR(60)
+);
+
+-- auditdelete
+CREATE TABLE auditdelete (
+    delete_log_id SERIAL PRIMARY KEY,
+    log_date_time TIMESTAMP,
+    querystring TEXT,
+    username VARCHAR(60)
+);
+
+-- ============================================================
+-- LOOKUP IMAGES
+-- ============================================================
+
+-- lookup_images
+CREATE TABLE lookup_images (
+    images_id SERIAL PRIMARY KEY,
+    links VARCHAR(200) UNIQUE,
+    inmate_id VARCHAR(255) NOT NULL
+);
+-- ============================================
+-- CREATE USERS TABLE
+-- ============================================
+
+DROP TABLE IF EXISTS users CASCADE;
+
+
+
+
+-- Create departments lookup table
+CREATE TABLE departments (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(100) UNIQUE NOT NULL,
+    code VARCHAR(20) UNIQUE NOT NULL,
+    description TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Insert departments
+INSERT INTO departments (name, code, description) VALUES
+    ('Warrant', 'WARRANT', 'Handles warrants and legal documents'),
+    ('Infirmary', 'INFIRMARY', 'Medical and healthcare services'),
+    ('Main Prison', 'MAIN_PRISON', 'Main correctional facility operations'),
+    ('Welfare', 'WELFARE', 'Inmate welfare and support services'),
+    ('Programmes', 'PROGRAMMES', 'Rehabilitation and educational programmes'),
+    ('Senior', 'SENIOR', 'Senior management and administration');
+	
+	
+
+	-- Drop existing table if you want to start fresh (WARNING: This deletes all data)
+-- DROP TABLE IF EXISTS users CASCADE;
+
+-- Create the complete users table with foreign keys
+CREATE TABLE users (
+    id BIGSERIAL PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    email VARCHAR(100) UNIQUE,
+    first_name VARCHAR(100),
+    last_name VARCHAR(100),
+    department_id BIGINT,
+    prison_id VARCHAR(50),
+    badge_number VARCHAR(50),
+    rank VARCHAR(50),
+    account_status VARCHAR(50) DEFAULT 'active',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    -- Foreign key constraints
+    CONSTRAINT fk_users_role FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE SET NULL,
+    CONSTRAINT fk_users_department FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE SET NULL
+);
+
+-- Create indexes for performance
+CREATE INDEX idx_users_role_id ON users(role_id);
+CREATE INDEX idx_users_department_id ON users(department_id);
+CREATE INDEX idx_users_username ON users(username);
+CREATE INDEX idx_users_email ON users(email);
+CREATE INDEX idx_users_prison_id ON users(prison_id);
+CREATE INDEX idx_users_account_status ON users(account_status);
+	
+-- ============================================
+-- CREATE INDEX FOR BETTER PERFORMANCE
+-- ============================================
+
+CREATE INDEX idx_users_username ON users(username);
+CREATE INDEX idx_users_roles ON users USING GIN(roles);
+
+-- ============================================
+-- INSERT TWO SAMPLE USERS
+-- ============================================
+
+-- User 1: Regular User
+-- Password: password123
+-- BCrypt hash for "password123" with cost factor 10
+INSERT INTO users (
+    username,
+    password,
+    roles,
+    created_at,
+    updated_at,
+    enabled,
+    account_non_expired,
+    account_non_locked,
+    credentials_non_expired
+) VALUES (
+    'john_doe',
+    '$2a$10$rBmBAG7KvhJJMxNf8YpO5O0h6YV2p4ZVfx5V/0EL1Q8Jp0rKDN2mu',
+    ARRAY['USER'],
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP,
+    TRUE,
+    TRUE,
+    TRUE,
+    TRUE
+);
+
+-- User 2: Admin User
+-- Password: admin123
+-- BCrypt hash for "admin123" with cost factor 10
+INSERT INTO users (
+    username,
+    password,
+    roles,
+    created_at,
+    updated_at,
+    enabled,
+    account_non_expired,
+    account_non_locked,
+    credentials_non_expired
+) VALUES (
+    'admin_user',
+    '$2a$10$VIQ4t2MZk5gH5xwK5Y9X7OqQW9jK8ZL3tP4oN6sM7vR8wS9tU0V1W2X',
+    ARRAY['USER', 'ADMIN'],
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP,
+    TRUE,
+    TRUE,
+    TRUE,
+    TRUE
+);
+
+
+-- ============================================================
+-- ADD FOREIGN KEYS
+-- ============================================================
+
+ALTER TABLE lookup_intake_stations
+    ADD CONSTRAINT fk_intake_station_name FOREIGN KEY (intake_station_name) 
+    REFERENCES lookup_stations(station_name) ON UPDATE CASCADE;
+
+ALTER TABLE lookup_divisions
+    ADD CONSTRAINT fk_lookup_divisions_station FOREIGN KEY (station_id) 
+    REFERENCES lookup_stations(station_id) ON UPDATE CASCADE;
+
+-- Use composite foreign key for addresses (city, region) -> lookup_towns (community, region)
+ALTER TABLE addresses
+    ADD CONSTRAINT fk_addresses_city FOREIGN KEY (city, region) 
+    REFERENCES lookup_towns(community, region) ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_addresses_country FOREIGN KEY (country) 
+    REFERENCES lookup_countries(country) ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_addresses_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE affiliates
+    ADD CONSTRAINT fk_affiliates_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- Use composite foreign key for affiliates_address (city, region) -> lookup_towns (community, region)
+ALTER TABLE affiliates_address
+    ADD CONSTRAINT fk_affiliates_address_city FOREIGN KEY (city, region) 
+    REFERENCES lookup_towns(community, region) ON DELETE CASCADE ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_affiliates_address_affiliate FOREIGN KEY (affiliates_id) 
+    REFERENCES affiliates(affiliates_pk) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE affiliates_id_cards
+    ADD CONSTRAINT fk_affiliates_id_cards_affiliate FOREIGN KEY (affiliates_id) 
+    REFERENCES affiliates(affiliates_pk) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE lookup_affiliate_images
+    ADD CONSTRAINT fk_affiliate_images_affiliate FOREIGN KEY (affiliate_id) 
+    REFERENCES affiliates(affiliates_pk) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE aliases
+    ADD CONSTRAINT fk_aliases_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE linkid
+    ADD CONSTRAINT fk_linkid_first FOREIGN KEY (first_link) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_linkid_second FOREIGN KEY (second_link) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE descriptive
+    ADD CONSTRAINT fk_descriptive_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE inmate_distinguishing_marks
+    ADD CONSTRAINT fk_marks_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE allocations
+    ADD CONSTRAINT fk_allocations_station FOREIGN KEY (station) 
+    REFERENCES lookup_stations(station_name) ON DELETE CASCADE ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_allocations_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE warrant
+    ADD CONSTRAINT fk_warrant_court FOREIGN KEY (court) 
+    REFERENCES lookup_courts(court_name) ON DELETE CASCADE ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_warrant_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON UPDATE CASCADE,
+    ADD CONSTRAINT warrant_inmate_unique UNIQUE (warrant_id, inmate_id);
+
+ALTER TABLE offences
+    ADD CONSTRAINT fk_offences_warrant FOREIGN KEY (warrant_id) 
+    REFERENCES warrant(warrant_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_offences_lookup FOREIGN KEY (offence) 
+    REFERENCES lookup_offences(offence) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE secondaryoffence
+    ADD CONSTRAINT fk_secondaryoffence_lookup FOREIGN KEY (secondaryoffences) 
+    REFERENCES lookup_offences(offence) ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_secondaryoffence_warrant FOREIGN KEY (warrant_id) 
+    REFERENCES warrant(warrant_id) ON UPDATE CASCADE;
+
+ALTER TABLE bail
+    ADD CONSTRAINT fk_bail_warrant FOREIGN KEY (warrant_id, inmate_id) 
+    REFERENCES warrant(warrant_id, inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE appeal
+    ADD CONSTRAINT fk_appeal_warrant FOREIGN KEY (warrant_id, inmate_id) 
+    REFERENCES warrant(warrant_id, inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE discharge
+    ADD CONSTRAINT fk_discharge_reason FOREIGN KEY (discharge_reason) 
+    REFERENCES lookup_discharged_reasons(reason) ON DELETE CASCADE ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_discharge_warrant FOREIGN KEY (warrant_id, inmate_id) 
+    REFERENCES warrant(warrant_id, inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE remandedcourtdates
+    ADD CONSTRAINT fk_remandedcourtdates_warrant FOREIGN KEY (warrant_id) 
+    REFERENCES warrant(warrant_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE writandnotes
+    ADD CONSTRAINT fk_writandnotes_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_writandnotes_document FOREIGN KEY (document) 
+    REFERENCES lookup_courtdocuments(document) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE writandnotescourtdates
+    ADD CONSTRAINT fk_writandnotescourtdates_writ FOREIGN KEY (writ_id) 
+    REFERENCES writandnotes(court_order_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE courtorderdischarge
+    ADD CONSTRAINT fk_courtorderdischarge_writ FOREIGN KEY (courtorder_id) 
+    REFERENCES writandnotes(court_order_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE deaths
+    ADD CONSTRAINT fk_deaths_cause FOREIGN KEY (cause_of_death) 
+    REFERENCES lookup_death_causes(cause) ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_deaths_station FOREIGN KEY (station) 
+    REFERENCES lookup_stations(station_name) ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_deaths_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE medical_complaints
+    ADD CONSTRAINT fk_medical_complaints_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE medical_diagnosis
+    ADD CONSTRAINT fk_medical_diagnosis_illness FOREIGN KEY (illness) 
+    REFERENCES lookup_illnesses(illness) ON DELETE CASCADE ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_medical_diagnosis_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE restricted_diets
+    ADD CONSTRAINT fk_restricted_diets_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE transferstoexternalinstitutions
+    ADD CONSTRAINT fk_transfers_institution FOREIGN KEY (institution) 
+    REFERENCES lookup_externalinstitutions(institution) ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_transfers_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE visits
+    ADD CONSTRAINT fk_visits_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_visits_affiliate FOREIGN KEY (affiliate_id) 
+    REFERENCES affiliates(affiliates_pk) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE programs
+    ADD CONSTRAINT fk_programs_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_programs_course FOREIGN KEY (course) 
+    REFERENCES lookup_training_programs(id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE assessment
+    ADD CONSTRAINT fk_assessment_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE welfare
+    ADD CONSTRAINT fk_welfare_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE inmateproperty
+    ADD CONSTRAINT fk_inmateproperty_station FOREIGN KEY (station) 
+    REFERENCES lookup_stations(station_name) ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_inmateproperty_inmate FOREIGN KEY (inmate_id) 
+    REFERENCES inmates(inmate_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- ============================================================
+-- ADD UNIQUE CONSTRAINTS
+-- ============================================================
+
+ALTER TABLE aliases
+    ADD CONSTRAINT aliases_alias_inmate_key UNIQUE (alias, inmate_id);
+
+ALTER TABLE linkid
+    ADD CONSTRAINT linkid_links_key UNIQUE (first_link, second_link);
+
+ALTER TABLE affiliates_address
+    ADD CONSTRAINT affiliates_address_key UNIQUE (country, city, affiliates_id, street);
+
+ALTER TABLE affiliates_id_cards
+    ADD CONSTRAINT affiliates_id_cards_key UNIQUE (id_number, id_type, affiliates_id);
+
+ALTER TABLE remandedcourtdates
+    ADD CONSTRAINT remandedcourtdates_key UNIQUE (inmate_id, warrant_id, date_to_attend);
+
+ALTER TABLE writandnotescourtdates
+    ADD CONSTRAINT writandnotescourtdates_key UNIQUE (inmate_id, writ_id, date_to_attend);
+
+ALTER TABLE transferstoexternalinstitutions
+    ADD CONSTRAINT transfers_key UNIQUE (institution, date_transfered, inmate_id);
+
+-- ============================================================
+-- INDEXES
+-- ============================================================
+
+CREATE INDEX idx_addresses_inmate_id ON addresses(inmate_id);
+CREATE INDEX idx_affiliates_inmate_id ON affiliates(inmate_id);
+CREATE INDEX idx_allocations_inmate_id ON allocations(inmate_id);
+CREATE INDEX idx_allocations_station ON allocations(station);
+CREATE INDEX idx_warrant_inmate_id ON warrant(inmate_id);
+CREATE INDEX idx_warrant_court ON warrant(court);
+CREATE INDEX idx_warrant_status ON warrant(status);
+CREATE INDEX idx_visits_inmate_id ON visits(inmate_id);
+CREATE INDEX idx_visits_affiliate_id ON visits(affiliate_id);
+CREATE INDEX idx_visits_date_visited ON visits(date_visited);
+CREATE INDEX idx_medical_complaints_inmate_id ON medical_complaints(inmate_id);
+CREATE INDEX idx_medical_diagnosis_inmate_id ON medical_diagnosis(inmate_id);
+CREATE INDEX idx_programs_inmate_id ON programs(inmate_id);
+CREATE INDEX idx_offences_warrant_id ON offences(warrant_id);
+CREATE INDEX idx_secondaryoffence_warrant_id ON secondaryoffence(warrant_id);
+CREATE INDEX idx_remandedcourtdates_warrant_id ON remandedcourtdates(warrant_id);
+CREATE INDEX idx_remandedcourtdates_inmate_id ON remandedcourtdates(inmate_id);
+CREATE INDEX idx_writandnotes_inmate_id ON writandnotes(inmate_id);
+CREATE INDEX idx_writandnotescourtdates_writ_id ON writandnotescourtdates(writ_id);
+CREATE INDEX idx_transferstoexternalinstitutions_inmate_id ON transferstoexternalinstitutions(inmate_id);
+CREATE INDEX idx_deaths_inmate_id ON deaths(inmate_id);
+CREATE INDEX idx_bail_warrant_id ON bail(warrant_id);
+CREATE INDEX idx_bail_inmate_id ON bail(inmate_id);
+CREATE INDEX idx_discharge_warrant_id ON discharge(warrant_id);
+CREATE INDEX idx_discharge_inmate_id ON discharge(inmate_id);
+CREATE INDEX idx_appeal_warrant_id ON appeal(warrant_id);
+CREATE INDEX idx_appeal_inmate_id ON appeal(inmate_id);
+CREATE INDEX idx_courtorderdischarge_courtorder_id ON courtorderdischarge(courtorder_id);
+CREATE INDEX idx_affiliates_address_affiliates_id ON affiliates_address(affiliates_id);
+CREATE INDEX idx_affiliates_id_cards_affiliates_id ON affiliates_id_cards(affiliates_id);
+CREATE INDEX idx_inmate_distinguishing_marks_inmate_id ON inmate_distinguishing_marks(inmate_id);
+CREATE INDEX idx_lookup_divisions_station_id ON lookup_divisions(station_id);
+CREATE INDEX idx_inmates_names ON inmates(first_name, last_name, other_name);
+CREATE INDEX idx_affiliates_names ON affiliates(firstname, lastname, othername);
+
+-- ============================================================
+-- VIEWS
+-- ============================================================
+
+CREATE VIEW active_inmates AS
+SELECT 
+    i.inmate_id,
+    i.first_name,
+    i.last_name,
+    i.other_name,
+    i.gender,
+    i.sub_classification,
+    i.entry_date,
+    d.dob,
+    d.race,
+    d.religion,
+    a.station as current_station,
+    a.cell as current_cell,
+    a.division as current_division
+FROM inmates i
+LEFT JOIN descriptive d ON i.inmate_id = d.inmate_id
+LEFT JOIN allocations a ON i.inmate_id = a.inmate_id
+WHERE i.inmate_id NOT IN (
+    SELECT DISTINCT inmate_id 
+    FROM discharge 
+    WHERE date_discharged IS NOT NULL
+);
+
+CREATE VIEW inmate_warrants AS
+SELECT 
+    i.inmate_id,
+    i.first_name,
+    i.last_name,
+    w.warrant_id,
+    w.case_number,
+    w.court,
+    w.classification,
+    w.committal_date,
+    w.status,
+    w.primaryoffence
+FROM inmates i
+JOIN warrant w ON i.inmate_id = w.inmate_id;
+
+-- ============================================================
+-- FUNCTIONS AND TRIGGERS
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION update_entry_date()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.entry_date = CURRENT_DATE;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION log_audit_insert()
+RETURNS TRIGGER AS $$
+BEGIN
+    INSERT INTO auditinserts (log_date_time, username, querystring)
+    VALUES (CURRENT_TIMESTAMP, CURRENT_USER, current_query());
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
