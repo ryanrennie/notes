@@ -1,0 +1,6619 @@
+--
+-- PostgreSQL database dump
+--
+
+\restrict Ath6zUhS3JeQPBPYxHDV09vEAwwsobkgkcAfZPiTmmT6qv40MIJFaBZHTbvKCNE
+
+-- Dumped from database version 17.10
+-- Dumped by pg_dump version 17.10
+
+-- Started on 2026-12-06 12:59:39
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- TOC entry 2 (class 3079 OID 34729)
+-- Name: uuid-ossp; Type: EXTENSION; Schema: -; Owner: -
+--
+
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA public;
+
+
+--
+-- TOC entry 5840 (class 0 OID 0)
+-- Dependencies: 2
+-- Name: EXTENSION "uuid-ossp"; Type: COMMENT; Schema: -; Owner: -
+--
+
+COMMENT ON EXTENSION "uuid-ossp" IS 'generate universally unique identifiers (UUIDs)';
+
+
+--
+-- TOC entry 419 (class 1255 OID 35874)
+-- Name: log_audit_insert(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.log_audit_insert() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    INSERT INTO auditinserts (log_date_time, username, querystring)
+    VALUES (CURRENT_TIMESTAMP, CURRENT_USER, current_query());
+    RETURN NEW;
+END;
+$$;
+
+
+--
+-- TOC entry 418 (class 1255 OID 35873)
+-- Name: update_entry_date(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.update_entry_date() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    NEW.entry_date = CURRENT_DATE;
+    RETURN NEW;
+END;
+$$;
+
+
+--
+-- TOC entry 420 (class 1255 OID 36109)
+-- Name: update_updated_at_column(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.update_updated_at_column() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    NEW.updated_at = CURRENT_TIMESTAMP;
+    RETURN NEW;
+END;
+$$;
+
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- TOC entry 342 (class 1259 OID 35301)
+-- Name: allocations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.allocations (
+    allocation_id integer NOT NULL,
+    station character varying(60) NOT NULL,
+    division character varying(100) NOT NULL,
+    cell character varying(60) NOT NULL,
+    date_allocated date,
+    inmate_id character varying(40),
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE NOT NULL,
+    remarks character varying(255) NOT NULL
+);
+
+
+--
+-- TOC entry 332 (class 1259 OID 35244)
+-- Name: descriptive; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.descriptive (
+    descriptive_id integer NOT NULL,
+    complexion character varying(20) NOT NULL,
+    height character varying(10) NOT NULL,
+    metric_height character varying(10) NOT NULL,
+    weight character varying(10) NOT NULL,
+    metric_weight character varying(10) NOT NULL,
+    occupation character varying(40) NOT NULL,
+    literate character varying(10) NOT NULL,
+    no_of_times_in_prison character varying(20) NOT NULL,
+    no_of_times_in_prison_this_year character varying(10) NOT NULL,
+    last_imprsonment character varying(10) NOT NULL,
+    build character varying(40) NOT NULL,
+    face_shape character varying(40) NOT NULL,
+    eye_colour character varying(40) NOT NULL,
+    spectacles character varying(10) NOT NULL,
+    moustache character varying(40) NOT NULL,
+    beard character varying(40) NOT NULL,
+    children character varying(10) NOT NULL,
+    foreigner character varying(5) NOT NULL,
+    foreigner_country character varying(100) NOT NULL,
+    religion character varying(40) NOT NULL,
+    race character varying(20) NOT NULL,
+    dob date,
+    inmate_id character varying(40) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 354 (class 1259 OID 35364)
+-- Name: discharge; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.discharge (
+    discharged_id integer NOT NULL,
+    date_discharged date,
+    discharge_reason character varying(100) NOT NULL,
+    warrant_id integer NOT NULL,
+    inmate_id character varying(40) NOT NULL,
+    remarks text NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 324 (class 1259 OID 35210)
+-- Name: inmates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.inmates (
+    kcn character varying(255) NOT NULL,
+    inmate_id character varying(40) NOT NULL,
+    formof_id character varying(40) NOT NULL,
+    first_name character varying(40) NOT NULL,
+    last_name character varying(40) NOT NULL,
+    other_name character varying(40) NOT NULL,
+    gender character varying(40) NOT NULL,
+    sub_classification character varying(40) NOT NULL,
+    same_name_count integer,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 397 (class 1259 OID 35863)
+-- Name: active_inmates; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.active_inmates AS
+ SELECT i.inmate_id,
+    i.first_name,
+    i.last_name,
+    i.other_name,
+    i.gender,
+    i.sub_classification,
+    i.entry_date,
+    d.dob,
+    d.race,
+    d.religion,
+    a.station AS current_station,
+    a.cell AS current_cell,
+    a.division AS current_division
+   FROM ((public.inmates i
+     LEFT JOIN public.descriptive d ON (((i.inmate_id)::text = (d.inmate_id)::text)))
+     LEFT JOIN public.allocations a ON (((i.inmate_id)::text = (a.inmate_id)::text)))
+  WHERE (NOT ((i.inmate_id)::text IN ( SELECT DISTINCT discharge.inmate_id
+           FROM public.discharge
+          WHERE (discharge.date_discharged IS NOT NULL))));
+
+
+--
+-- TOC entry 326 (class 1259 OID 35219)
+-- Name: addresses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.addresses (
+    address_id integer NOT NULL,
+    street character varying(100) NOT NULL,
+    city character varying(100) NOT NULL,
+    region character varying(20),
+    country character varying(100) NOT NULL,
+    other_address_info text NOT NULL,
+    inmate_id character varying(40) NOT NULL,
+    author character varying(23) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 325 (class 1259 OID 35218)
+-- Name: addresses_address_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.addresses_address_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5841 (class 0 OID 0)
+-- Dependencies: 325
+-- Name: addresses_address_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.addresses_address_id_seq OWNED BY public.addresses.address_id;
+
+
+--
+-- TOC entry 364 (class 1259 OID 35410)
+-- Name: adjudication_and_reports; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.adjudication_and_reports (
+    id integer NOT NULL,
+    inmate_id character varying(40) NOT NULL,
+    report character varying(60) NOT NULL,
+    incident_date date NOT NULL,
+    station character varying(60) NOT NULL,
+    action text NOT NULL,
+    reporting_officer character varying(40) NOT NULL,
+    outcome text NOT NULL,
+    remarks text NOT NULL,
+    author character varying(23) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE NOT NULL
+);
+
+
+--
+-- TOC entry 363 (class 1259 OID 35409)
+-- Name: adjudication_and_reports_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.adjudication_and_reports_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5842 (class 0 OID 0)
+-- Dependencies: 363
+-- Name: adjudication_and_reports_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.adjudication_and_reports_id_seq OWNED BY public.adjudication_and_reports.id;
+
+
+--
+-- TOC entry 407 (class 1259 OID 36334)
+-- Name: affiliate_address; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.affiliate_address (
+    affiliate_address_id integer NOT NULL,
+    street character varying(255),
+    city character varying(100),
+    country character varying(100),
+    affiliates_id integer,
+    author character varying(100),
+    entry_date date
+);
+
+
+--
+-- TOC entry 406 (class 1259 OID 36333)
+-- Name: affiliate_address_affiliate_address_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.affiliate_address_affiliate_address_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5843 (class 0 OID 0)
+-- Dependencies: 406
+-- Name: affiliate_address_affiliate_address_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.affiliate_address_affiliate_address_id_seq OWNED BY public.affiliate_address.affiliate_address_id;
+
+
+--
+-- TOC entry 336 (class 1259 OID 35266)
+-- Name: affiliates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.affiliates (
+    affiliates_pk integer NOT NULL,
+    affiliates_id character varying(40) NOT NULL,
+    formof_id character varying(40) NOT NULL,
+    firstname character varying(40) NOT NULL,
+    lastname character varying(40) NOT NULL,
+    othername character varying(40) NOT NULL,
+    relation character varying(100) NOT NULL,
+    gender character varying(20) NOT NULL,
+    contact character varying(50) NOT NULL,
+    affiliate_email character varying(100) NOT NULL,
+    notes text NOT NULL,
+    inmate_id character varying(40) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 335 (class 1259 OID 35265)
+-- Name: affiliates_affiliates_pk_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.affiliates_affiliates_pk_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5844 (class 0 OID 0)
+-- Dependencies: 335
+-- Name: affiliates_affiliates_pk_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.affiliates_affiliates_pk_seq OWNED BY public.affiliates.affiliates_pk;
+
+
+--
+-- TOC entry 338 (class 1259 OID 35284)
+-- Name: affiliates_id_cards; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.affiliates_id_cards (
+    id_card_id integer NOT NULL,
+    id_number character varying(20),
+    id_type character varying(30),
+    affiliates_id integer NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE,
+    frontimage character varying(100) NOT NULL,
+    backimage character varying(100) NOT NULL,
+    deleted_at timestamp without time zone
+);
+
+
+--
+-- TOC entry 337 (class 1259 OID 35283)
+-- Name: affiliates_id_cards_id_card_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.affiliates_id_cards_id_card_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5845 (class 0 OID 0)
+-- Dependencies: 337
+-- Name: affiliates_id_cards_id_card_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.affiliates_id_cards_id_card_id_seq OWNED BY public.affiliates_id_cards.id_card_id;
+
+
+--
+-- TOC entry 328 (class 1259 OID 35229)
+-- Name: aliases; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.aliases (
+    alias_id integer NOT NULL,
+    alias character varying(100) NOT NULL,
+    inmate_id character varying(255) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 327 (class 1259 OID 35228)
+-- Name: aliases_alias_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.aliases_alias_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5846 (class 0 OID 0)
+-- Dependencies: 327
+-- Name: aliases_alias_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.aliases_alias_id_seq OWNED BY public.aliases.alias_id;
+
+
+--
+-- TOC entry 341 (class 1259 OID 35300)
+-- Name: allocations_allocation_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.allocations_allocation_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5847 (class 0 OID 0)
+-- Dependencies: 341
+-- Name: allocations_allocation_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.allocations_allocation_id_seq OWNED BY public.allocations.allocation_id;
+
+
+--
+-- TOC entry 352 (class 1259 OID 35356)
+-- Name: appeal; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.appeal (
+    appeal_id integer NOT NULL,
+    date_appeal date NOT NULL,
+    status character varying(255) NOT NULL,
+    date_withdrawn date,
+    date_abandon date,
+    date_determined date,
+    warrant_id integer NOT NULL,
+    inmate_id character varying(40) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 351 (class 1259 OID 35355)
+-- Name: appeal_appeal_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.appeal_appeal_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5848 (class 0 OID 0)
+-- Dependencies: 351
+-- Name: appeal_appeal_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.appeal_appeal_id_seq OWNED BY public.appeal.appeal_id;
+
+
+--
+-- TOC entry 380 (class 1259 OID 35488)
+-- Name: assessment; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.assessment (
+    assess_id integer NOT NULL,
+    type_of_assess character varying(150) NOT NULL,
+    filename character varying(150) NOT NULL,
+    file_path character varying(255) NOT NULL,
+    inmate_id character varying(40) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE NOT NULL
+);
+
+
+--
+-- TOC entry 379 (class 1259 OID 35487)
+-- Name: assessment_assess_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.assessment_assess_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5849 (class 0 OID 0)
+-- Dependencies: 379
+-- Name: assessment_assess_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.assessment_assess_id_seq OWNED BY public.assessment.assess_id;
+
+
+--
+-- TOC entry 394 (class 1259 OID 35551)
+-- Name: auditdelete; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.auditdelete (
+    delete_log_id integer NOT NULL,
+    log_date_time timestamp without time zone,
+    querystring text,
+    username character varying(60)
+);
+
+
+--
+-- TOC entry 393 (class 1259 OID 35550)
+-- Name: auditdelete_delete_log_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.auditdelete_delete_log_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5850 (class 0 OID 0)
+-- Dependencies: 393
+-- Name: auditdelete_delete_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.auditdelete_delete_log_id_seq OWNED BY public.auditdelete.delete_log_id;
+
+
+--
+-- TOC entry 390 (class 1259 OID 35533)
+-- Name: auditinserts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.auditinserts (
+    insert_log_id integer NOT NULL,
+    log_date_time timestamp without time zone,
+    querystring text,
+    username character varying(60)
+);
+
+
+--
+-- TOC entry 389 (class 1259 OID 35532)
+-- Name: auditinserts_insert_log_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.auditinserts_insert_log_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5851 (class 0 OID 0)
+-- Dependencies: 389
+-- Name: auditinserts_insert_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.auditinserts_insert_log_id_seq OWNED BY public.auditinserts.insert_log_id;
+
+
+--
+-- TOC entry 388 (class 1259 OID 35526)
+-- Name: auditlogin; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.auditlogin (
+    log_id integer NOT NULL,
+    log_date_time timestamp without time zone,
+    type_of_log character varying(8),
+    username character varying(60)
+);
+
+
+--
+-- TOC entry 387 (class 1259 OID 35525)
+-- Name: auditlogin_log_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.auditlogin_log_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5852 (class 0 OID 0)
+-- Dependencies: 387
+-- Name: auditlogin_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.auditlogin_log_id_seq OWNED BY public.auditlogin.log_id;
+
+
+--
+-- TOC entry 392 (class 1259 OID 35542)
+-- Name: auditupdates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.auditupdates (
+    update_log_id integer NOT NULL,
+    log_date_time timestamp without time zone,
+    querystring text,
+    username character varying(60)
+);
+
+
+--
+-- TOC entry 391 (class 1259 OID 35541)
+-- Name: auditupdates_update_log_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.auditupdates_update_log_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5853 (class 0 OID 0)
+-- Dependencies: 391
+-- Name: auditupdates_update_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.auditupdates_update_log_id_seq OWNED BY public.auditupdates.update_log_id;
+
+
+--
+-- TOC entry 350 (class 1259 OID 35346)
+-- Name: bail; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bail (
+    bailed_id integer NOT NULL,
+    date_bailed date,
+    bailed_on_committal character varying(3) NOT NULL,
+    jp character varying(100) NOT NULL,
+    justice_of_the_peace_id character varying(100) NOT NULL,
+    deed_number character varying(100) NOT NULL,
+    bail_type character varying(100) NOT NULL,
+    bail_payment integer NOT NULL,
+    surety character varying(100) NOT NULL,
+    surety_idcard_number character varying(100) NOT NULL,
+    judge_paper_and_approval character varying(60) NOT NULL,
+    warrant_id integer NOT NULL,
+    inmate_id character varying(40) NOT NULL,
+    surety_address character varying(100) NOT NULL,
+    electronic_monitoring character varying(3) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 349 (class 1259 OID 35345)
+-- Name: bail_bailed_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.bail_bailed_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5854 (class 0 OID 0)
+-- Dependencies: 349
+-- Name: bail_bailed_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.bail_bailed_id_seq OWNED BY public.bail.bailed_id;
+
+
+--
+-- TOC entry 362 (class 1259 OID 35400)
+-- Name: courtorderdischarge; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.courtorderdischarge (
+    courtorder_discharged_id integer NOT NULL,
+    date_discharged date,
+    discharge_reason character varying(100),
+    courtorder_id integer NOT NULL,
+    remarks text,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 361 (class 1259 OID 35399)
+-- Name: courtorderdischarge_courtorder_discharged_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.courtorderdischarge_courtorder_discharged_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5855 (class 0 OID 0)
+-- Dependencies: 361
+-- Name: courtorderdischarge_courtorder_discharged_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.courtorderdischarge_courtorder_discharged_id_seq OWNED BY public.courtorderdischarge.courtorder_discharged_id;
+
+
+--
+-- TOC entry 366 (class 1259 OID 35420)
+-- Name: deaths; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.deaths (
+    death_id integer NOT NULL,
+    date_died date,
+    cause_of_death character varying(100) NOT NULL,
+    station character varying(60) NOT NULL,
+    location character varying(100) NOT NULL,
+    remarks text NOT NULL,
+    inmate_id character varying(40) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 365 (class 1259 OID 35419)
+-- Name: deaths_death_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.deaths_death_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5856 (class 0 OID 0)
+-- Dependencies: 365
+-- Name: deaths_death_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.deaths_death_id_seq OWNED BY public.deaths.death_id;
+
+
+--
+-- TOC entry 404 (class 1259 OID 36245)
+-- Name: departments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.departments (
+    id bigint NOT NULL,
+    name character varying(100) NOT NULL,
+    code character varying(20) NOT NULL,
+    description text,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+--
+-- TOC entry 403 (class 1259 OID 36244)
+-- Name: departments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.departments_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5857 (class 0 OID 0)
+-- Dependencies: 403
+-- Name: departments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.departments_id_seq OWNED BY public.departments.id;
+
+
+--
+-- TOC entry 331 (class 1259 OID 35243)
+-- Name: descriptive_descriptive_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.descriptive_descriptive_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5858 (class 0 OID 0)
+-- Dependencies: 331
+-- Name: descriptive_descriptive_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.descriptive_descriptive_id_seq OWNED BY public.descriptive.descriptive_id;
+
+
+--
+-- TOC entry 353 (class 1259 OID 35363)
+-- Name: discharge_discharged_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.discharge_discharged_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5859 (class 0 OID 0)
+-- Dependencies: 353
+-- Name: discharge_discharged_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.discharge_discharged_id_seq OWNED BY public.discharge.discharged_id;
+
+
+--
+-- TOC entry 334 (class 1259 OID 35256)
+-- Name: inmate_distinguishing_marks; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.inmate_distinguishing_marks (
+    mark_id integer NOT NULL,
+    area_of_body character varying(50),
+    mark_description text,
+    inmate_id character varying(40) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 333 (class 1259 OID 35255)
+-- Name: inmate_distinguishing_marks_mark_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.inmate_distinguishing_marks_mark_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5860 (class 0 OID 0)
+-- Dependencies: 333
+-- Name: inmate_distinguishing_marks_mark_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.inmate_distinguishing_marks_mark_id_seq OWNED BY public.inmate_distinguishing_marks.mark_id;
+
+
+--
+-- TOC entry 344 (class 1259 OID 35311)
+-- Name: warrant; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.warrant (
+    warrant_id integer NOT NULL,
+    convict_number character varying(10) NOT NULL,
+    case_number character varying(2000) NOT NULL,
+    court character varying(100) NOT NULL,
+    classification character varying(40) NOT NULL,
+    date_of_conviction date,
+    committal_date date,
+    epd date,
+    fd date,
+    court_date date,
+    nextassizes character varying(3) DEFAULT 'No'::character varying,
+    bail_status character varying(100) NOT NULL,
+    special_approval character varying(100) NOT NULL,
+    embassy character varying(255) NOT NULL,
+    primaryoffence character varying(100) NOT NULL,
+    cashalternatives numeric(10,2) DEFAULT 0.00,
+    debtandcost numeric(10,2) DEFAULT 0.00,
+    maintainance numeric(10,2) DEFAULT 0.00,
+    fine numeric(10,4) DEFAULT 0.0000,
+    compensation numeric(19,2) DEFAULT 0.00,
+    _years integer DEFAULT 0,
+    _months integer DEFAULT 0,
+    _days integer DEFAULT 0,
+    _weeks integer DEFAULT 0,
+    nature_of_sentence character varying(255) NOT NULL,
+    sentence_run character varying(255) NOT NULL,
+    bws numeric(10,2) DEFAULT 0.00,
+    inmate_id character varying(40) NOT NULL,
+    remarks text,
+    highcout character varying(40) NOT NULL,
+    highcout_casenumber character varying(50) NOT NULL,
+    fine_payed_on_committal character varying(10) NOT NULL,
+    bail_conditions character varying(12000) NOT NULL,
+    dated date,
+    at_dpp_bw character varying(25) NOT NULL,
+    received_or_returned date,
+    status character varying(40) NOT NULL,
+    intakestation character varying(60) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 398 (class 1259 OID 35868)
+-- Name: inmate_warrants; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.inmate_warrants AS
+ SELECT i.inmate_id,
+    i.first_name,
+    i.last_name,
+    w.warrant_id,
+    w.case_number,
+    w.court,
+    w.classification,
+    w.committal_date,
+    w.status,
+    w.primaryoffence
+   FROM (public.inmates i
+     JOIN public.warrant w ON (((i.inmate_id)::text = (w.inmate_id)::text)));
+
+
+--
+-- TOC entry 384 (class 1259 OID 35508)
+-- Name: inmateproperty; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.inmateproperty (
+    property_id integer NOT NULL,
+    station character varying(60),
+    description text NOT NULL,
+    inmate_id character varying(40) NOT NULL
+);
+
+
+--
+-- TOC entry 383 (class 1259 OID 35507)
+-- Name: inmateproperty_property_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.inmateproperty_property_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5861 (class 0 OID 0)
+-- Dependencies: 383
+-- Name: inmateproperty_property_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.inmateproperty_property_id_seq OWNED BY public.inmateproperty.property_id;
+
+
+--
+-- TOC entry 386 (class 1259 OID 35519)
+-- Name: jp; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.jp (
+    jpid integer NOT NULL,
+    jpname character varying(40) NOT NULL,
+    district character varying(40) NOT NULL
+);
+
+
+--
+-- TOC entry 385 (class 1259 OID 35518)
+-- Name: jp_jpid_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.jp_jpid_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5862 (class 0 OID 0)
+-- Dependencies: 385
+-- Name: jp_jpid_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.jp_jpid_seq OWNED BY public.jp.jpid;
+
+
+--
+-- TOC entry 330 (class 1259 OID 35237)
+-- Name: linkid; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.linkid (
+    link_id integer NOT NULL,
+    first_link character varying(40) NOT NULL,
+    second_link character varying(40) NOT NULL
+);
+
+
+--
+-- TOC entry 329 (class 1259 OID 35236)
+-- Name: linkid_link_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.linkid_link_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5863 (class 0 OID 0)
+-- Dependencies: 329
+-- Name: linkid_link_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.linkid_link_id_seq OWNED BY public.linkid.link_id;
+
+
+--
+-- TOC entry 340 (class 1259 OID 35292)
+-- Name: lookup_affiliate_images; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_affiliate_images (
+    images_id integer NOT NULL,
+    links character varying(100),
+    affiliate_id integer
+);
+
+
+--
+-- TOC entry 339 (class 1259 OID 35291)
+-- Name: lookup_affiliate_images_images_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_affiliate_images_images_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5864 (class 0 OID 0)
+-- Dependencies: 339
+-- Name: lookup_affiliate_images_images_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_affiliate_images_images_id_seq OWNED BY public.lookup_affiliate_images.images_id;
+
+
+--
+-- TOC entry 279 (class 1259 OID 35007)
+-- Name: lookup_affiliate_relation; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_affiliate_relation (
+    relation_id integer NOT NULL,
+    relation character varying(100)
+);
+
+
+--
+-- TOC entry 278 (class 1259 OID 35006)
+-- Name: lookup_affiliate_relation_relation_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_affiliate_relation_relation_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5865 (class 0 OID 0)
+-- Dependencies: 278
+-- Name: lookup_affiliate_relation_relation_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_affiliate_relation_relation_id_seq OWNED BY public.lookup_affiliate_relation.relation_id;
+
+
+--
+-- TOC entry 281 (class 1259 OID 35016)
+-- Name: lookup_aquaintance_types; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_aquaintance_types (
+    aq_type_id integer NOT NULL,
+    aquaintance_type character varying(40)
+);
+
+
+--
+-- TOC entry 280 (class 1259 OID 35015)
+-- Name: lookup_aquaintance_types_aq_type_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_aquaintance_types_aq_type_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5866 (class 0 OID 0)
+-- Dependencies: 280
+-- Name: lookup_aquaintance_types_aq_type_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_aquaintance_types_aq_type_id_seq OWNED BY public.lookup_aquaintance_types.aq_type_id;
+
+
+--
+-- TOC entry 265 (class 1259 OID 34944)
+-- Name: lookup_bailtype; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_bailtype (
+    bailtype_id integer NOT NULL,
+    bailtype character varying(80)
+);
+
+
+--
+-- TOC entry 264 (class 1259 OID 34943)
+-- Name: lookup_bailtype_bailtype_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_bailtype_bailtype_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5867 (class 0 OID 0)
+-- Dependencies: 264
+-- Name: lookup_bailtype_bailtype_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_bailtype_bailtype_id_seq OWNED BY public.lookup_bailtype.bailtype_id;
+
+
+--
+-- TOC entry 241 (class 1259 OID 34838)
+-- Name: lookup_bodybuild; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_bodybuild (
+    bodybuild_id integer NOT NULL,
+    build character varying(40)
+);
+
+
+--
+-- TOC entry 240 (class 1259 OID 34837)
+-- Name: lookup_bodybuild_bodybuild_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_bodybuild_bodybuild_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5868 (class 0 OID 0)
+-- Dependencies: 240
+-- Name: lookup_bodybuild_bodybuild_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_bodybuild_bodybuild_id_seq OWNED BY public.lookup_bodybuild.bodybuild_id;
+
+
+--
+-- TOC entry 303 (class 1259 OID 35115)
+-- Name: lookup_chin; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_chin (
+    chin_id integer NOT NULL,
+    chin character varying(40)
+);
+
+
+--
+-- TOC entry 302 (class 1259 OID 35114)
+-- Name: lookup_chin_chin_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_chin_chin_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5869 (class 0 OID 0)
+-- Dependencies: 302
+-- Name: lookup_chin_chin_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_chin_chin_id_seq OWNED BY public.lookup_chin.chin_id;
+
+
+--
+-- TOC entry 225 (class 1259 OID 34768)
+-- Name: lookup_cities; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_cities (
+    city_id integer NOT NULL,
+    city character varying(40),
+    regional_cooperation character varying(40)
+);
+
+
+--
+-- TOC entry 224 (class 1259 OID 34767)
+-- Name: lookup_cities_city_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_cities_city_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5870 (class 0 OID 0)
+-- Dependencies: 224
+-- Name: lookup_cities_city_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_cities_city_id_seq OWNED BY public.lookup_cities.city_id;
+
+
+--
+-- TOC entry 227 (class 1259 OID 34775)
+-- Name: lookup_classifications; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_classifications (
+    classification_id integer NOT NULL,
+    classification character varying(40),
+    base_classification character varying(10) NOT NULL,
+    classification_rank integer NOT NULL
+);
+
+
+--
+-- TOC entry 226 (class 1259 OID 34774)
+-- Name: lookup_classifications_classification_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_classifications_classification_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5871 (class 0 OID 0)
+-- Dependencies: 226
+-- Name: lookup_classifications_classification_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_classifications_classification_id_seq OWNED BY public.lookup_classifications.classification_id;
+
+
+--
+-- TOC entry 231 (class 1259 OID 34793)
+-- Name: lookup_complexions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_complexions (
+    complexion_id integer NOT NULL,
+    complexion character varying(20)
+);
+
+
+--
+-- TOC entry 230 (class 1259 OID 34792)
+-- Name: lookup_complexions_complexion_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_complexions_complexion_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5872 (class 0 OID 0)
+-- Dependencies: 230
+-- Name: lookup_complexions_complexion_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_complexions_complexion_id_seq OWNED BY public.lookup_complexions.complexion_id;
+
+
+--
+-- TOC entry 219 (class 1259 OID 34741)
+-- Name: lookup_countries; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_countries (
+    country_id integer NOT NULL,
+    country_code character varying(2),
+    country character varying(100)
+);
+
+
+--
+-- TOC entry 218 (class 1259 OID 34740)
+-- Name: lookup_countries_country_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_countries_country_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5873 (class 0 OID 0)
+-- Dependencies: 218
+-- Name: lookup_countries_country_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_countries_country_id_seq OWNED BY public.lookup_countries.country_id;
+
+
+--
+-- TOC entry 321 (class 1259 OID 35195)
+-- Name: lookup_course_types; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_course_types (
+    id integer NOT NULL,
+    acronym character varying(20) NOT NULL,
+    fullname character varying(60) NOT NULL
+);
+
+
+--
+-- TOC entry 320 (class 1259 OID 35194)
+-- Name: lookup_course_types_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_course_types_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5874 (class 0 OID 0)
+-- Dependencies: 320
+-- Name: lookup_course_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_course_types_id_seq OWNED BY public.lookup_course_types.id;
+
+
+--
+-- TOC entry 259 (class 1259 OID 34917)
+-- Name: lookup_courtdocuments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_courtdocuments (
+    document_id integer NOT NULL,
+    document character varying(40)
+);
+
+
+--
+-- TOC entry 258 (class 1259 OID 34916)
+-- Name: lookup_courtdocuments_document_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_courtdocuments_document_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5875 (class 0 OID 0)
+-- Dependencies: 258
+-- Name: lookup_courtdocuments_document_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_courtdocuments_document_id_seq OWNED BY public.lookup_courtdocuments.document_id;
+
+
+--
+-- TOC entry 261 (class 1259 OID 34926)
+-- Name: lookup_courtorders; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_courtorders (
+    court_order_id integer NOT NULL,
+    court_order character varying(150)
+);
+
+
+--
+-- TOC entry 260 (class 1259 OID 34925)
+-- Name: lookup_courtorders_court_order_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_courtorders_court_order_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5876 (class 0 OID 0)
+-- Dependencies: 260
+-- Name: lookup_courtorders_court_order_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_courtorders_court_order_id_seq OWNED BY public.lookup_courtorders.court_order_id;
+
+
+--
+-- TOC entry 253 (class 1259 OID 34890)
+-- Name: lookup_courts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_courts (
+    court_id integer NOT NULL,
+    court_name character varying(40)
+);
+
+
+--
+-- TOC entry 252 (class 1259 OID 34889)
+-- Name: lookup_courts_court_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_courts_court_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5877 (class 0 OID 0)
+-- Dependencies: 252
+-- Name: lookup_courts_court_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_courts_court_id_seq OWNED BY public.lookup_courts.court_id;
+
+
+--
+-- TOC entry 273 (class 1259 OID 34980)
+-- Name: lookup_death_causes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_death_causes (
+    death_causes_id integer NOT NULL,
+    cause character varying(100)
+);
+
+
+--
+-- TOC entry 272 (class 1259 OID 34979)
+-- Name: lookup_death_causes_death_causes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_death_causes_death_causes_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5878 (class 0 OID 0)
+-- Dependencies: 272
+-- Name: lookup_death_causes_death_causes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_death_causes_death_causes_id_seq OWNED BY public.lookup_death_causes.death_causes_id;
+
+
+--
+-- TOC entry 313 (class 1259 OID 35160)
+-- Name: lookup_deformitiesoramputations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_deformitiesoramputations (
+    deformitiesoramputation_id integer NOT NULL,
+    deformitiesoramputations character varying(40)
+);
+
+
+--
+-- TOC entry 312 (class 1259 OID 35159)
+-- Name: lookup_deformitiesoramputations_deformitiesoramputation_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_deformitiesoramputations_deformitiesoramputation_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5879 (class 0 OID 0)
+-- Dependencies: 312
+-- Name: lookup_deformitiesoramputations_deformitiesoramputation_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_deformitiesoramputations_deformitiesoramputation_id_seq OWNED BY public.lookup_deformitiesoramputations.deformitiesoramputation_id;
+
+
+--
+-- TOC entry 323 (class 1259 OID 35204)
+-- Name: lookup_diet_types; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_diet_types (
+    id integer NOT NULL,
+    diet character varying(60) NOT NULL
+);
+
+
+--
+-- TOC entry 322 (class 1259 OID 35203)
+-- Name: lookup_diet_types_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_diet_types_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5880 (class 0 OID 0)
+-- Dependencies: 322
+-- Name: lookup_diet_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_diet_types_id_seq OWNED BY public.lookup_diet_types.id;
+
+
+--
+-- TOC entry 263 (class 1259 OID 34935)
+-- Name: lookup_discharged_reasons; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_discharged_reasons (
+    discharge_reason_id integer NOT NULL,
+    reason character varying(150)
+);
+
+
+--
+-- TOC entry 262 (class 1259 OID 34934)
+-- Name: lookup_discharged_reasons_discharge_reason_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_discharged_reasons_discharge_reason_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5881 (class 0 OID 0)
+-- Dependencies: 262
+-- Name: lookup_discharged_reasons_discharge_reason_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_discharged_reasons_discharge_reason_id_seq OWNED BY public.lookup_discharged_reasons.discharge_reason_id;
+
+
+--
+-- TOC entry 251 (class 1259 OID 34883)
+-- Name: lookup_divisions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_divisions (
+    division_id integer NOT NULL,
+    division_name character varying(20) NOT NULL,
+    station_id integer,
+    remarks character varying(100) NOT NULL
+);
+
+
+--
+-- TOC entry 250 (class 1259 OID 34882)
+-- Name: lookup_divisions_division_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_divisions_division_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5882 (class 0 OID 0)
+-- Dependencies: 250
+-- Name: lookup_divisions_division_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_divisions_division_id_seq OWNED BY public.lookup_divisions.division_id;
+
+
+--
+-- TOC entry 271 (class 1259 OID 34971)
+-- Name: lookup_doctor_and_institutions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_doctor_and_institutions (
+    id integer NOT NULL,
+    doctor_or_institution character varying(100)
+);
+
+
+--
+-- TOC entry 270 (class 1259 OID 34970)
+-- Name: lookup_doctor_and_institutions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_doctor_and_institutions_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5883 (class 0 OID 0)
+-- Dependencies: 270
+-- Name: lookup_doctor_and_institutions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_doctor_and_institutions_id_seq OWNED BY public.lookup_doctor_and_institutions.id;
+
+
+--
+-- TOC entry 291 (class 1259 OID 35061)
+-- Name: lookup_ears; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_ears (
+    ear_id integer NOT NULL,
+    ears character varying(40)
+);
+
+
+--
+-- TOC entry 290 (class 1259 OID 35060)
+-- Name: lookup_ears_ear_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_ears_ear_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5884 (class 0 OID 0)
+-- Dependencies: 290
+-- Name: lookup_ears_ear_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_ears_ear_id_seq OWNED BY public.lookup_ears.ear_id;
+
+
+--
+-- TOC entry 267 (class 1259 OID 34953)
+-- Name: lookup_embassy; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_embassy (
+    embassy_id integer NOT NULL,
+    embassy character varying(80)
+);
+
+
+--
+-- TOC entry 266 (class 1259 OID 34952)
+-- Name: lookup_embassy_embassy_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_embassy_embassy_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5885 (class 0 OID 0)
+-- Dependencies: 266
+-- Name: lookup_embassy_embassy_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_embassy_embassy_id_seq OWNED BY public.lookup_embassy.embassy_id;
+
+
+--
+-- TOC entry 275 (class 1259 OID 34989)
+-- Name: lookup_externalinstitutions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_externalinstitutions (
+    external_institution_id integer NOT NULL,
+    institution character varying(60),
+    address character varying(100) NOT NULL,
+    phone character varying(10) NOT NULL,
+    inst_type character varying(40) NOT NULL,
+    region character varying(255) NOT NULL
+);
+
+
+--
+-- TOC entry 274 (class 1259 OID 34988)
+-- Name: lookup_externalinstitutions_external_institution_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_externalinstitutions_external_institution_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5886 (class 0 OID 0)
+-- Dependencies: 274
+-- Name: lookup_externalinstitutions_external_institution_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_externalinstitutions_external_institution_id_seq OWNED BY public.lookup_externalinstitutions.external_institution_id;
+
+
+--
+-- TOC entry 293 (class 1259 OID 35070)
+-- Name: lookup_eyebrows; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_eyebrows (
+    eyebrow_id integer NOT NULL,
+    eyebrows character varying(40)
+);
+
+
+--
+-- TOC entry 292 (class 1259 OID 35069)
+-- Name: lookup_eyebrows_eyebrow_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_eyebrows_eyebrow_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5887 (class 0 OID 0)
+-- Dependencies: 292
+-- Name: lookup_eyebrows_eyebrow_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_eyebrows_eyebrow_id_seq OWNED BY public.lookup_eyebrows.eyebrow_id;
+
+
+--
+-- TOC entry 233 (class 1259 OID 34802)
+-- Name: lookup_eyecolours; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_eyecolours (
+    eyecolour_id integer NOT NULL,
+    eyecolour character varying(20)
+);
+
+
+--
+-- TOC entry 232 (class 1259 OID 34801)
+-- Name: lookup_eyecolours_eyecolour_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_eyecolours_eyecolour_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5888 (class 0 OID 0)
+-- Dependencies: 232
+-- Name: lookup_eyecolours_eyecolour_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_eyecolours_eyecolour_id_seq OWNED BY public.lookup_eyecolours.eyecolour_id;
+
+
+--
+-- TOC entry 295 (class 1259 OID 35079)
+-- Name: lookup_eyedefects; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_eyedefects (
+    eyedefect_id integer NOT NULL,
+    eyedefects character varying(40)
+);
+
+
+--
+-- TOC entry 294 (class 1259 OID 35078)
+-- Name: lookup_eyedefects_eyedefect_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_eyedefects_eyedefect_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5889 (class 0 OID 0)
+-- Dependencies: 294
+-- Name: lookup_eyedefects_eyedefect_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_eyedefects_eyedefect_id_seq OWNED BY public.lookup_eyedefects.eyedefect_id;
+
+
+--
+-- TOC entry 235 (class 1259 OID 34811)
+-- Name: lookup_faceshape; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_faceshape (
+    faceshape_id integer NOT NULL,
+    faceshape character varying(40)
+);
+
+
+--
+-- TOC entry 234 (class 1259 OID 34810)
+-- Name: lookup_faceshape_faceshape_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_faceshape_faceshape_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5890 (class 0 OID 0)
+-- Dependencies: 234
+-- Name: lookup_faceshape_faceshape_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_faceshape_faceshape_id_seq OWNED BY public.lookup_faceshape.faceshape_id;
+
+
+--
+-- TOC entry 287 (class 1259 OID 35043)
+-- Name: lookup_facialhair; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_facialhair (
+    facialhair_id integer NOT NULL,
+    facialhair character varying(40)
+);
+
+
+--
+-- TOC entry 286 (class 1259 OID 35042)
+-- Name: lookup_facialhair_facialhair_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_facialhair_facialhair_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5891 (class 0 OID 0)
+-- Dependencies: 286
+-- Name: lookup_facialhair_facialhair_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_facialhair_facialhair_id_seq OWNED BY public.lookup_facialhair.facialhair_id;
+
+
+--
+-- TOC entry 289 (class 1259 OID 35052)
+-- Name: lookup_facialhaircolours; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_facialhaircolours (
+    facialhaircolour_id integer NOT NULL,
+    facialhaircolour character varying(20)
+);
+
+
+--
+-- TOC entry 288 (class 1259 OID 35051)
+-- Name: lookup_facialhaircolours_facialhaircolour_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_facialhaircolours_facialhaircolour_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5892 (class 0 OID 0)
+-- Dependencies: 288
+-- Name: lookup_facialhaircolours_facialhaircolour_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_facialhaircolours_facialhaircolour_id_seq OWNED BY public.lookup_facialhaircolours.facialhaircolour_id;
+
+
+--
+-- TOC entry 305 (class 1259 OID 35124)
+-- Name: lookup_forehead; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_forehead (
+    forehead_id integer NOT NULL,
+    forehead character varying(40)
+);
+
+
+--
+-- TOC entry 304 (class 1259 OID 35123)
+-- Name: lookup_forehead_forehead_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_forehead_forehead_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5893 (class 0 OID 0)
+-- Dependencies: 304
+-- Name: lookup_forehead_forehead_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_forehead_forehead_id_seq OWNED BY public.lookup_forehead.forehead_id;
+
+
+--
+-- TOC entry 245 (class 1259 OID 34856)
+-- Name: lookup_formsofid; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_formsofid (
+    card_id integer NOT NULL,
+    id_card_type character varying(30)
+);
+
+
+--
+-- TOC entry 244 (class 1259 OID 34855)
+-- Name: lookup_formsofid_card_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_formsofid_card_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5894 (class 0 OID 0)
+-- Dependencies: 244
+-- Name: lookup_formsofid_card_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_formsofid_card_id_seq OWNED BY public.lookup_formsofid.card_id;
+
+
+--
+-- TOC entry 285 (class 1259 OID 35034)
+-- Name: lookup_haircolours; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_haircolours (
+    haircolour_id integer NOT NULL,
+    haircolour character varying(20)
+);
+
+
+--
+-- TOC entry 284 (class 1259 OID 35033)
+-- Name: lookup_haircolours_haircolour_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_haircolours_haircolour_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5895 (class 0 OID 0)
+-- Dependencies: 284
+-- Name: lookup_haircolours_haircolour_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_haircolours_haircolour_id_seq OWNED BY public.lookup_haircolours.haircolour_id;
+
+
+--
+-- TOC entry 283 (class 1259 OID 35025)
+-- Name: lookup_hairstyles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_hairstyles (
+    hairstyle_id integer NOT NULL,
+    hairstyle character varying(40)
+);
+
+
+--
+-- TOC entry 282 (class 1259 OID 35024)
+-- Name: lookup_hairstyles_hairstyle_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_hairstyles_hairstyle_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5896 (class 0 OID 0)
+-- Dependencies: 282
+-- Name: lookup_hairstyles_hairstyle_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_hairstyles_hairstyle_id_seq OWNED BY public.lookup_hairstyles.hairstyle_id;
+
+
+--
+-- TOC entry 269 (class 1259 OID 34962)
+-- Name: lookup_illnesses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_illnesses (
+    id integer NOT NULL,
+    illness character varying(60),
+    communicable character varying(3),
+    fatal character varying(3)
+);
+
+
+--
+-- TOC entry 268 (class 1259 OID 34961)
+-- Name: lookup_illnesses_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_illnesses_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5897 (class 0 OID 0)
+-- Dependencies: 268
+-- Name: lookup_illnesses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_illnesses_id_seq OWNED BY public.lookup_illnesses.id;
+
+
+--
+-- TOC entry 396 (class 1259 OID 35560)
+-- Name: lookup_images; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_images (
+    images_id integer NOT NULL,
+    links character varying(200),
+    inmate_id character varying(255) NOT NULL
+);
+
+
+--
+-- TOC entry 395 (class 1259 OID 35559)
+-- Name: lookup_images_images_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_images_images_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5898 (class 0 OID 0)
+-- Dependencies: 395
+-- Name: lookup_images_images_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_images_images_id_seq OWNED BY public.lookup_images.images_id;
+
+
+--
+-- TOC entry 249 (class 1259 OID 34874)
+-- Name: lookup_intake_stations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_intake_stations (
+    intake_station_id integer NOT NULL,
+    intake_station_name character varying(60),
+    prison_type character varying(60) NOT NULL
+);
+
+
+--
+-- TOC entry 248 (class 1259 OID 34873)
+-- Name: lookup_intake_stations_intake_station_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_intake_stations_intake_station_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5899 (class 0 OID 0)
+-- Dependencies: 248
+-- Name: lookup_intake_stations_intake_station_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_intake_stations_intake_station_id_seq OWNED BY public.lookup_intake_stations.intake_station_id;
+
+
+--
+-- TOC entry 299 (class 1259 OID 35097)
+-- Name: lookup_mouth; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_mouth (
+    mouth_id integer NOT NULL,
+    mouth character varying(40)
+);
+
+
+--
+-- TOC entry 298 (class 1259 OID 35096)
+-- Name: lookup_mouth_mouth_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_mouth_mouth_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5900 (class 0 OID 0)
+-- Dependencies: 298
+-- Name: lookup_mouth_mouth_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_mouth_mouth_id_seq OWNED BY public.lookup_mouth.mouth_id;
+
+
+--
+-- TOC entry 297 (class 1259 OID 35088)
+-- Name: lookup_nose; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_nose (
+    nose_id integer NOT NULL,
+    nose character varying(40)
+);
+
+
+--
+-- TOC entry 296 (class 1259 OID 35087)
+-- Name: lookup_nose_nose_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_nose_nose_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5901 (class 0 OID 0)
+-- Dependencies: 296
+-- Name: lookup_nose_nose_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_nose_nose_id_seq OWNED BY public.lookup_nose.nose_id;
+
+
+--
+-- TOC entry 243 (class 1259 OID 34847)
+-- Name: lookup_occupations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_occupations (
+    occupation_id integer NOT NULL,
+    occupation character varying(60)
+);
+
+
+--
+-- TOC entry 242 (class 1259 OID 34846)
+-- Name: lookup_occupations_occupation_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_occupations_occupation_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5902 (class 0 OID 0)
+-- Dependencies: 242
+-- Name: lookup_occupations_occupation_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_occupations_occupation_id_seq OWNED BY public.lookup_occupations.occupation_id;
+
+
+--
+-- TOC entry 257 (class 1259 OID 34908)
+-- Name: lookup_offence_categories; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_offence_categories (
+    offenc_category_id integer NOT NULL,
+    primary_or_secondary character varying(40)
+);
+
+
+--
+-- TOC entry 256 (class 1259 OID 34907)
+-- Name: lookup_offence_categories_offenc_category_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_offence_categories_offenc_category_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5903 (class 0 OID 0)
+-- Dependencies: 256
+-- Name: lookup_offence_categories_offenc_category_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_offence_categories_offenc_category_id_seq OWNED BY public.lookup_offence_categories.offenc_category_id;
+
+
+--
+-- TOC entry 255 (class 1259 OID 34899)
+-- Name: lookup_offences; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_offences (
+    offence_id integer NOT NULL,
+    offence character varying(100)
+);
+
+
+--
+-- TOC entry 254 (class 1259 OID 34898)
+-- Name: lookup_offences_offence_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_offences_offence_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5904 (class 0 OID 0)
+-- Dependencies: 254
+-- Name: lookup_offences_offence_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_offences_offence_id_seq OWNED BY public.lookup_offences.offence_id;
+
+
+--
+-- TOC entry 315 (class 1259 OID 35169)
+-- Name: lookup_pecularmarks_or_habits; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_pecularmarks_or_habits (
+    habits_id integer NOT NULL,
+    marks_or_habits character varying(40)
+);
+
+
+--
+-- TOC entry 314 (class 1259 OID 35168)
+-- Name: lookup_pecularmarks_or_habits_habits_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_pecularmarks_or_habits_habits_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5905 (class 0 OID 0)
+-- Dependencies: 314
+-- Name: lookup_pecularmarks_or_habits_habits_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_pecularmarks_or_habits_habits_id_seq OWNED BY public.lookup_pecularmarks_or_habits.habits_id;
+
+
+--
+-- TOC entry 237 (class 1259 OID 34820)
+-- Name: lookup_races; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_races (
+    race_id integer NOT NULL,
+    race character varying(20)
+);
+
+
+--
+-- TOC entry 236 (class 1259 OID 34819)
+-- Name: lookup_races_race_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_races_race_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5906 (class 0 OID 0)
+-- Dependencies: 236
+-- Name: lookup_races_race_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_races_race_id_seq OWNED BY public.lookup_races.race_id;
+
+
+--
+-- TOC entry 239 (class 1259 OID 34829)
+-- Name: lookup_religions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_religions (
+    religion_id integer NOT NULL,
+    religion character varying(40)
+);
+
+
+--
+-- TOC entry 238 (class 1259 OID 34828)
+-- Name: lookup_religions_religion_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_religions_religion_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5907 (class 0 OID 0)
+-- Dependencies: 238
+-- Name: lookup_religions_religion_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_religions_religion_id_seq OWNED BY public.lookup_religions.religion_id;
+
+
+--
+-- TOC entry 311 (class 1259 OID 35151)
+-- Name: lookup_scars; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_scars (
+    scar_id integer NOT NULL,
+    scars character varying(40)
+);
+
+
+--
+-- TOC entry 310 (class 1259 OID 35150)
+-- Name: lookup_scars_scar_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_scars_scar_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5908 (class 0 OID 0)
+-- Dependencies: 310
+-- Name: lookup_scars_scar_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_scars_scar_id_seq OWNED BY public.lookup_scars.scar_id;
+
+
+--
+-- TOC entry 307 (class 1259 OID 35133)
+-- Name: lookup_speech; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_speech (
+    speech_id integer NOT NULL,
+    speech character varying(40)
+);
+
+
+--
+-- TOC entry 306 (class 1259 OID 35132)
+-- Name: lookup_speech_speech_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_speech_speech_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5909 (class 0 OID 0)
+-- Dependencies: 306
+-- Name: lookup_speech_speech_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_speech_speech_id_seq OWNED BY public.lookup_speech.speech_id;
+
+
+--
+-- TOC entry 247 (class 1259 OID 34865)
+-- Name: lookup_stations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_stations (
+    station_id integer NOT NULL,
+    station_name character varying(60),
+    prison_type character varying(60),
+    intake_station character varying(3) NOT NULL,
+    type_of_individuals_held character varying(25) NOT NULL
+);
+
+
+--
+-- TOC entry 246 (class 1259 OID 34864)
+-- Name: lookup_stations_station_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_stations_station_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5910 (class 0 OID 0)
+-- Dependencies: 246
+-- Name: lookup_stations_station_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_stations_station_id_seq OWNED BY public.lookup_stations.station_id;
+
+
+--
+-- TOC entry 223 (class 1259 OID 34759)
+-- Name: lookup_streets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_streets (
+    street_id integer NOT NULL,
+    street character varying(40)
+);
+
+
+--
+-- TOC entry 222 (class 1259 OID 34758)
+-- Name: lookup_streets_street_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_streets_street_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5911 (class 0 OID 0)
+-- Dependencies: 222
+-- Name: lookup_streets_street_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_streets_street_id_seq OWNED BY public.lookup_streets.street_id;
+
+
+--
+-- TOC entry 229 (class 1259 OID 34784)
+-- Name: lookup_subclassifications; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_subclassifications (
+    sub_class_id integer NOT NULL,
+    sub_class character varying(40)
+);
+
+
+--
+-- TOC entry 228 (class 1259 OID 34783)
+-- Name: lookup_subclassifications_sub_class_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_subclassifications_sub_class_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5912 (class 0 OID 0)
+-- Dependencies: 228
+-- Name: lookup_subclassifications_sub_class_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_subclassifications_sub_class_id_seq OWNED BY public.lookup_subclassifications.sub_class_id;
+
+
+--
+-- TOC entry 309 (class 1259 OID 35142)
+-- Name: lookup_tattoos; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_tattoos (
+    tattoo_id integer NOT NULL,
+    tattoos character varying(40)
+);
+
+
+--
+-- TOC entry 308 (class 1259 OID 35141)
+-- Name: lookup_tattoos_tattoo_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_tattoos_tattoo_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5913 (class 0 OID 0)
+-- Dependencies: 308
+-- Name: lookup_tattoos_tattoo_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_tattoos_tattoo_id_seq OWNED BY public.lookup_tattoos.tattoo_id;
+
+
+--
+-- TOC entry 301 (class 1259 OID 35106)
+-- Name: lookup_teeth; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_teeth (
+    teeth_id integer NOT NULL,
+    teeth character varying(40)
+);
+
+
+--
+-- TOC entry 300 (class 1259 OID 35105)
+-- Name: lookup_teeth_teeth_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_teeth_teeth_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5914 (class 0 OID 0)
+-- Dependencies: 300
+-- Name: lookup_teeth_teeth_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_teeth_teeth_id_seq OWNED BY public.lookup_teeth.teeth_id;
+
+
+--
+-- TOC entry 221 (class 1259 OID 34750)
+-- Name: lookup_towns; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_towns (
+    town_id integer NOT NULL,
+    community character varying(100),
+    community_code character varying(20),
+    region character varying(20),
+    region_code character varying(10),
+    latitude numeric(10,8),
+    longtitude numeric(11,8)
+);
+
+
+--
+-- TOC entry 220 (class 1259 OID 34749)
+-- Name: lookup_towns_town_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_towns_town_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5915 (class 0 OID 0)
+-- Dependencies: 220
+-- Name: lookup_towns_town_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_towns_town_id_seq OWNED BY public.lookup_towns.town_id;
+
+
+--
+-- TOC entry 319 (class 1259 OID 35185)
+-- Name: lookup_training_institutions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_training_institutions (
+    id integer NOT NULL,
+    organisation character varying(100),
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE NOT NULL
+);
+
+
+--
+-- TOC entry 318 (class 1259 OID 35184)
+-- Name: lookup_training_institutions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_training_institutions_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5916 (class 0 OID 0)
+-- Dependencies: 318
+-- Name: lookup_training_institutions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_training_institutions_id_seq OWNED BY public.lookup_training_institutions.id;
+
+
+--
+-- TOC entry 317 (class 1259 OID 35178)
+-- Name: lookup_training_programs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_training_programs (
+    id integer NOT NULL,
+    course character varying(100) NOT NULL,
+    category character varying(20) NOT NULL
+);
+
+
+--
+-- TOC entry 316 (class 1259 OID 35177)
+-- Name: lookup_training_programs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_training_programs_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5917 (class 0 OID 0)
+-- Dependencies: 316
+-- Name: lookup_training_programs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_training_programs_id_seq OWNED BY public.lookup_training_programs.id;
+
+
+--
+-- TOC entry 277 (class 1259 OID 34998)
+-- Name: lookup_visit_types; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lookup_visit_types (
+    visit_type_id integer NOT NULL,
+    visit_type character varying(60)
+);
+
+
+--
+-- TOC entry 276 (class 1259 OID 34997)
+-- Name: lookup_visit_types_visit_type_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lookup_visit_types_visit_type_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5918 (class 0 OID 0)
+-- Dependencies: 276
+-- Name: lookup_visit_types_visit_type_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lookup_visit_types_visit_type_id_seq OWNED BY public.lookup_visit_types.visit_type_id;
+
+
+--
+-- TOC entry 368 (class 1259 OID 35430)
+-- Name: medical_complaints; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.medical_complaints (
+    id integer NOT NULL,
+    date_of_complaint date,
+    complaint character varying(255),
+    treatment character varying(150) NOT NULL,
+    inmate_id character varying(40) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE NOT NULL
+);
+
+
+--
+-- TOC entry 367 (class 1259 OID 35429)
+-- Name: medical_complaints_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.medical_complaints_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5919 (class 0 OID 0)
+-- Dependencies: 367
+-- Name: medical_complaints_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.medical_complaints_id_seq OWNED BY public.medical_complaints.id;
+
+
+--
+-- TOC entry 370 (class 1259 OID 35438)
+-- Name: medical_diagnosis; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.medical_diagnosis (
+    id integer NOT NULL,
+    date_of_diagnosis date,
+    illness character varying(60),
+    treatment character varying(150) NOT NULL,
+    doctor_or_institution character varying(100),
+    inmate_id character varying(40) NOT NULL,
+    remarks text NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE NOT NULL
+);
+
+
+--
+-- TOC entry 369 (class 1259 OID 35437)
+-- Name: medical_diagnosis_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.medical_diagnosis_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5920 (class 0 OID 0)
+-- Dependencies: 369
+-- Name: medical_diagnosis_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.medical_diagnosis_id_seq OWNED BY public.medical_diagnosis.id;
+
+
+--
+-- TOC entry 346 (class 1259 OID 35332)
+-- Name: offences; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.offences (
+    offence_id integer NOT NULL,
+    offence character varying(100) NOT NULL,
+    offence_category character varying(10) NOT NULL,
+    warrant_id integer NOT NULL
+);
+
+
+--
+-- TOC entry 345 (class 1259 OID 35331)
+-- Name: offences_offence_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.offences_offence_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5921 (class 0 OID 0)
+-- Dependencies: 345
+-- Name: offences_offence_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.offences_offence_id_seq OWNED BY public.offences.offence_id;
+
+
+--
+-- TOC entry 378 (class 1259 OID 35478)
+-- Name: programs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.programs (
+    id integer NOT NULL,
+    date_enrolled date,
+    course integer NOT NULL,
+    achievment character varying(20),
+    instructor character varying(100),
+    institution character varying(100) NOT NULL,
+    remarks text,
+    inmate_id character varying(40) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE NOT NULL
+);
+
+
+--
+-- TOC entry 377 (class 1259 OID 35477)
+-- Name: programs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.programs_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5922 (class 0 OID 0)
+-- Dependencies: 377
+-- Name: programs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.programs_id_seq OWNED BY public.programs.id;
+
+
+--
+-- TOC entry 356 (class 1259 OID 35374)
+-- Name: remandedcourtdates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.remandedcourtdates (
+    remandedcourtdates_id integer NOT NULL,
+    warrant_id integer NOT NULL,
+    case_number character varying(255) NOT NULL,
+    court character varying(100) NOT NULL,
+    date_to_attend date,
+    inmate_id character varying(40) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 355 (class 1259 OID 35373)
+-- Name: remandedcourtdates_remandedcourtdates_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.remandedcourtdates_remandedcourtdates_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5923 (class 0 OID 0)
+-- Dependencies: 355
+-- Name: remandedcourtdates_remandedcourtdates_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.remandedcourtdates_remandedcourtdates_id_seq OWNED BY public.remandedcourtdates.remandedcourtdates_id;
+
+
+--
+-- TOC entry 372 (class 1259 OID 35448)
+-- Name: restricted_diets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.restricted_diets (
+    id integer NOT NULL,
+    diet character varying(60) NOT NULL,
+    duration character varying(20) NOT NULL,
+    start_date date NOT NULL,
+    inmate_id character varying(40) NOT NULL,
+    remarks character varying(150) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 371 (class 1259 OID 35447)
+-- Name: restricted_diets_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.restricted_diets_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5924 (class 0 OID 0)
+-- Dependencies: 371
+-- Name: restricted_diets_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.restricted_diets_id_seq OWNED BY public.restricted_diets.id;
+
+
+--
+-- TOC entry 348 (class 1259 OID 35339)
+-- Name: secondaryoffence; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.secondaryoffence (
+    secondary_offence_id integer NOT NULL,
+    secondaryoffences character varying(100) NOT NULL,
+    warrant_id integer
+);
+
+
+--
+-- TOC entry 347 (class 1259 OID 35338)
+-- Name: secondaryoffence_secondary_offence_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.secondaryoffence_secondary_offence_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5925 (class 0 OID 0)
+-- Dependencies: 347
+-- Name: secondaryoffence_secondary_offence_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.secondaryoffence_secondary_offence_id_seq OWNED BY public.secondaryoffence.secondary_offence_id;
+
+
+--
+-- TOC entry 374 (class 1259 OID 35456)
+-- Name: transferstoexternalinstitutions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.transferstoexternalinstitutions (
+    transfer_id integer NOT NULL,
+    institution character varying(60) NOT NULL,
+    ins_section character varying(100) NOT NULL,
+    date_transfered date,
+    duration character varying(100) NOT NULL,
+    returned character varying(100) NOT NULL,
+    returndate date,
+    remarks character varying(255) NOT NULL,
+    inmate_id character varying(40) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 373 (class 1259 OID 35455)
+-- Name: transferstoexternalinstitutions_transfer_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.transferstoexternalinstitutions_transfer_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5926 (class 0 OID 0)
+-- Dependencies: 373
+-- Name: transferstoexternalinstitutions_transfer_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.transferstoexternalinstitutions_transfer_id_seq OWNED BY public.transferstoexternalinstitutions.transfer_id;
+
+
+--
+-- TOC entry 401 (class 1259 OID 36220)
+-- Name: user_roles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_roles (
+    user_id bigint NOT NULL,
+    roles character varying(50) NOT NULL,
+    granted_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+--
+-- TOC entry 400 (class 1259 OID 36202)
+-- Name: users; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.users (
+    id bigint NOT NULL,
+    username character varying(50) NOT NULL,
+    password character varying(255) NOT NULL,
+    email character varying(100),
+    first_name character varying(50),
+    last_name character varying(50),
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    enabled boolean DEFAULT true,
+    account_non_expired boolean DEFAULT true,
+    account_non_locked boolean DEFAULT true,
+    credentials_non_expired boolean DEFAULT true,
+    last_login timestamp without time zone,
+    role character varying(50) DEFAULT 'USER'::character varying,
+    prison_id character varying(50),
+    department character varying(100),
+    badge_number character varying(50),
+    rank character varying(50),
+    account_status character varying(50) DEFAULT 'active'::character varying,
+    department_id bigint,
+    role_permissions character varying(10) DEFAULT 'r'::character varying
+);
+
+
+--
+-- TOC entry 402 (class 1259 OID 36237)
+-- Name: user_roles_view; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.user_roles_view AS
+ SELECT u.id,
+    u.username,
+    u.email,
+    u.first_name,
+    u.last_name,
+    u.enabled,
+    u.created_at,
+    u.last_login,
+    array_agg(ur.roles ORDER BY ur.roles) AS roles,
+        CASE
+            WHEN ('SUPER_ADMIN'::text = ANY ((array_agg(ur.roles))::text[])) THEN 'Super Admin'::text
+            WHEN ('ADMIN'::text = ANY ((array_agg(ur.roles))::text[])) THEN 'Administrator'::text
+            WHEN ('MANAGER'::text = ANY ((array_agg(ur.roles))::text[])) THEN 'Manager'::text
+            WHEN ('SUPPORT'::text = ANY ((array_agg(ur.roles))::text[])) THEN 'Support Staff'::text
+            WHEN ('AUDITOR'::text = ANY ((array_agg(ur.roles))::text[])) THEN 'Auditor'::text
+            WHEN ('DEVELOPER'::text = ANY ((array_agg(ur.roles))::text[])) THEN 'Developer'::text
+            WHEN ('USER'::text = ANY ((array_agg(ur.roles))::text[])) THEN 'Regular User'::text
+            WHEN ('GUEST'::text = ANY ((array_agg(ur.roles))::text[])) THEN 'Guest'::text
+            ELSE 'Unknown'::text
+        END AS user_type
+   FROM (public.users u
+     LEFT JOIN public.user_roles ur ON ((u.id = ur.user_id)))
+  GROUP BY u.id, u.username, u.email, u.first_name, u.last_name, u.enabled, u.created_at, u.last_login;
+
+
+--
+-- TOC entry 405 (class 1259 OID 36290)
+-- Name: users_backup; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.users_backup (
+    id bigint,
+    username character varying(50),
+    password character varying(255),
+    email character varying(100),
+    first_name character varying(50),
+    last_name character varying(50),
+    created_at timestamp without time zone,
+    updated_at timestamp without time zone,
+    enabled boolean,
+    account_non_expired boolean,
+    account_non_locked boolean,
+    credentials_non_expired boolean,
+    last_login timestamp without time zone,
+    role character varying(50),
+    prison_id character varying(50),
+    department character varying(100),
+    badge_number character varying(50),
+    rank character varying(50),
+    account_status character varying(50),
+    role_id bigint,
+    department_id bigint
+);
+
+
+--
+-- TOC entry 399 (class 1259 OID 36201)
+-- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.users_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5927 (class 0 OID 0)
+-- Dependencies: 399
+-- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
+
+
+--
+-- TOC entry 376 (class 1259 OID 35466)
+-- Name: visits; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.visits (
+    visit_id integer NOT NULL,
+    date_visited date,
+    time_visited character varying(10) NOT NULL,
+    time_out character varying(10) NOT NULL,
+    national_id character varying(20) NOT NULL,
+    national_id_type character varying(30) NOT NULL,
+    visit_type character varying(15) NOT NULL,
+    visitor_email character varying(100) NOT NULL,
+    station character varying(60) NOT NULL,
+    refused_visit boolean DEFAULT false NOT NULL,
+    cancelled_visit boolean DEFAULT false NOT NULL,
+    visit_notes character varying(255) NOT NULL,
+    affiliate_id integer,
+    inmate_id character varying(40),
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 375 (class 1259 OID 35465)
+-- Name: visits_visit_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.visits_visit_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5928 (class 0 OID 0)
+-- Dependencies: 375
+-- Name: visits_visit_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.visits_visit_id_seq OWNED BY public.visits.visit_id;
+
+
+--
+-- TOC entry 343 (class 1259 OID 35310)
+-- Name: warrant_warrant_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.warrant_warrant_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5929 (class 0 OID 0)
+-- Dependencies: 343
+-- Name: warrant_warrant_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.warrant_warrant_id_seq OWNED BY public.warrant.warrant_id;
+
+
+--
+-- TOC entry 382 (class 1259 OID 35498)
+-- Name: welfare; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.welfare (
+    welfare_id integer NOT NULL,
+    type_of_report character varying(255) NOT NULL,
+    filename character varying(255) NOT NULL,
+    file_path character varying(255) NOT NULL,
+    inmate_id character varying(40) NOT NULL,
+    author character varying(255) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE NOT NULL
+);
+
+
+--
+-- TOC entry 381 (class 1259 OID 35497)
+-- Name: welfare_welfare_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.welfare_welfare_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5930 (class 0 OID 0)
+-- Dependencies: 381
+-- Name: welfare_welfare_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.welfare_welfare_id_seq OWNED BY public.welfare.welfare_id;
+
+
+--
+-- TOC entry 358 (class 1259 OID 35382)
+-- Name: writandnotes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.writandnotes (
+    court_order_id integer NOT NULL,
+    date_received date,
+    date_to_attend date,
+    court character varying(255) NOT NULL,
+    document character varying(255) NOT NULL,
+    courtorder character varying(255) NOT NULL,
+    case_number character varying(255) NOT NULL,
+    inmate_id character varying(40) NOT NULL,
+    remarks text NOT NULL,
+    status character varying(255),
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 357 (class 1259 OID 35381)
+-- Name: writandnotes_court_order_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.writandnotes_court_order_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5931 (class 0 OID 0)
+-- Dependencies: 357
+-- Name: writandnotes_court_order_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.writandnotes_court_order_id_seq OWNED BY public.writandnotes.court_order_id;
+
+
+--
+-- TOC entry 360 (class 1259 OID 35392)
+-- Name: writandnotescourtdates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.writandnotescourtdates (
+    writandnotescourtdates_id integer NOT NULL,
+    writ_id integer NOT NULL,
+    date_received date,
+    date_to_attend date,
+    remarks character varying(255),
+    inmate_id character varying(40) NOT NULL,
+    author character varying(20) NOT NULL,
+    entry_date date DEFAULT CURRENT_DATE
+);
+
+
+--
+-- TOC entry 359 (class 1259 OID 35391)
+-- Name: writandnotescourtdates_writandnotescourtdates_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.writandnotescourtdates_writandnotescourtdates_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- TOC entry 5932 (class 0 OID 0)
+-- Dependencies: 359
+-- Name: writandnotescourtdates_writandnotescourtdates_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.writandnotescourtdates_writandnotescourtdates_id_seq OWNED BY public.writandnotescourtdates.writandnotescourtdates_id;
+
+
+--
+-- TOC entry 5189 (class 2604 OID 35222)
+-- Name: addresses address_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.addresses ALTER COLUMN address_id SET DEFAULT nextval('public.addresses_address_id_seq'::regclass);
+
+
+--
+-- TOC entry 5234 (class 2604 OID 35413)
+-- Name: adjudication_and_reports id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.adjudication_and_reports ALTER COLUMN id SET DEFAULT nextval('public.adjudication_and_reports_id_seq'::regclass);
+
+
+--
+-- TOC entry 5277 (class 2604 OID 36337)
+-- Name: affiliate_address affiliate_address_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliate_address ALTER COLUMN affiliate_address_id SET DEFAULT nextval('public.affiliate_address_affiliate_address_id_seq'::regclass);
+
+
+--
+-- TOC entry 5198 (class 2604 OID 35269)
+-- Name: affiliates affiliates_pk; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliates ALTER COLUMN affiliates_pk SET DEFAULT nextval('public.affiliates_affiliates_pk_seq'::regclass);
+
+
+--
+-- TOC entry 5200 (class 2604 OID 35287)
+-- Name: affiliates_id_cards id_card_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliates_id_cards ALTER COLUMN id_card_id SET DEFAULT nextval('public.affiliates_id_cards_id_card_id_seq'::regclass);
+
+
+--
+-- TOC entry 5191 (class 2604 OID 35232)
+-- Name: aliases alias_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.aliases ALTER COLUMN alias_id SET DEFAULT nextval('public.aliases_alias_id_seq'::regclass);
+
+
+--
+-- TOC entry 5203 (class 2604 OID 35304)
+-- Name: allocations allocation_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.allocations ALTER COLUMN allocation_id SET DEFAULT nextval('public.allocations_allocation_id_seq'::regclass);
+
+
+--
+-- TOC entry 5222 (class 2604 OID 35359)
+-- Name: appeal appeal_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.appeal ALTER COLUMN appeal_id SET DEFAULT nextval('public.appeal_appeal_id_seq'::regclass);
+
+
+--
+-- TOC entry 5252 (class 2604 OID 35491)
+-- Name: assessment assess_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.assessment ALTER COLUMN assess_id SET DEFAULT nextval('public.assessment_assess_id_seq'::regclass);
+
+
+--
+-- TOC entry 5261 (class 2604 OID 35554)
+-- Name: auditdelete delete_log_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auditdelete ALTER COLUMN delete_log_id SET DEFAULT nextval('public.auditdelete_delete_log_id_seq'::regclass);
+
+
+--
+-- TOC entry 5259 (class 2604 OID 35536)
+-- Name: auditinserts insert_log_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auditinserts ALTER COLUMN insert_log_id SET DEFAULT nextval('public.auditinserts_insert_log_id_seq'::regclass);
+
+
+--
+-- TOC entry 5258 (class 2604 OID 35529)
+-- Name: auditlogin log_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auditlogin ALTER COLUMN log_id SET DEFAULT nextval('public.auditlogin_log_id_seq'::regclass);
+
+
+--
+-- TOC entry 5260 (class 2604 OID 35545)
+-- Name: auditupdates update_log_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auditupdates ALTER COLUMN update_log_id SET DEFAULT nextval('public.auditupdates_update_log_id_seq'::regclass);
+
+
+--
+-- TOC entry 5220 (class 2604 OID 35349)
+-- Name: bail bailed_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bail ALTER COLUMN bailed_id SET DEFAULT nextval('public.bail_bailed_id_seq'::regclass);
+
+
+--
+-- TOC entry 5232 (class 2604 OID 35403)
+-- Name: courtorderdischarge courtorder_discharged_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.courtorderdischarge ALTER COLUMN courtorder_discharged_id SET DEFAULT nextval('public.courtorderdischarge_courtorder_discharged_id_seq'::regclass);
+
+
+--
+-- TOC entry 5236 (class 2604 OID 35423)
+-- Name: deaths death_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.deaths ALTER COLUMN death_id SET DEFAULT nextval('public.deaths_death_id_seq'::regclass);
+
+
+--
+-- TOC entry 5274 (class 2604 OID 36248)
+-- Name: departments id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.departments ALTER COLUMN id SET DEFAULT nextval('public.departments_id_seq'::regclass);
+
+
+--
+-- TOC entry 5194 (class 2604 OID 35247)
+-- Name: descriptive descriptive_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.descriptive ALTER COLUMN descriptive_id SET DEFAULT nextval('public.descriptive_descriptive_id_seq'::regclass);
+
+
+--
+-- TOC entry 5224 (class 2604 OID 35367)
+-- Name: discharge discharged_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discharge ALTER COLUMN discharged_id SET DEFAULT nextval('public.discharge_discharged_id_seq'::regclass);
+
+
+--
+-- TOC entry 5196 (class 2604 OID 35259)
+-- Name: inmate_distinguishing_marks mark_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inmate_distinguishing_marks ALTER COLUMN mark_id SET DEFAULT nextval('public.inmate_distinguishing_marks_mark_id_seq'::regclass);
+
+
+--
+-- TOC entry 5256 (class 2604 OID 35511)
+-- Name: inmateproperty property_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inmateproperty ALTER COLUMN property_id SET DEFAULT nextval('public.inmateproperty_property_id_seq'::regclass);
+
+
+--
+-- TOC entry 5257 (class 2604 OID 35522)
+-- Name: jp jpid; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.jp ALTER COLUMN jpid SET DEFAULT nextval('public.jp_jpid_seq'::regclass);
+
+
+--
+-- TOC entry 5193 (class 2604 OID 35240)
+-- Name: linkid link_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.linkid ALTER COLUMN link_id SET DEFAULT nextval('public.linkid_link_id_seq'::regclass);
+
+
+--
+-- TOC entry 5202 (class 2604 OID 35295)
+-- Name: lookup_affiliate_images images_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_affiliate_images ALTER COLUMN images_id SET DEFAULT nextval('public.lookup_affiliate_images_images_id_seq'::regclass);
+
+
+--
+-- TOC entry 5164 (class 2604 OID 35010)
+-- Name: lookup_affiliate_relation relation_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_affiliate_relation ALTER COLUMN relation_id SET DEFAULT nextval('public.lookup_affiliate_relation_relation_id_seq'::regclass);
+
+
+--
+-- TOC entry 5165 (class 2604 OID 35019)
+-- Name: lookup_aquaintance_types aq_type_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_aquaintance_types ALTER COLUMN aq_type_id SET DEFAULT nextval('public.lookup_aquaintance_types_aq_type_id_seq'::regclass);
+
+
+--
+-- TOC entry 5157 (class 2604 OID 34947)
+-- Name: lookup_bailtype bailtype_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_bailtype ALTER COLUMN bailtype_id SET DEFAULT nextval('public.lookup_bailtype_bailtype_id_seq'::regclass);
+
+
+--
+-- TOC entry 5145 (class 2604 OID 34841)
+-- Name: lookup_bodybuild bodybuild_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_bodybuild ALTER COLUMN bodybuild_id SET DEFAULT nextval('public.lookup_bodybuild_bodybuild_id_seq'::regclass);
+
+
+--
+-- TOC entry 5176 (class 2604 OID 35118)
+-- Name: lookup_chin chin_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_chin ALTER COLUMN chin_id SET DEFAULT nextval('public.lookup_chin_chin_id_seq'::regclass);
+
+
+--
+-- TOC entry 5137 (class 2604 OID 34771)
+-- Name: lookup_cities city_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_cities ALTER COLUMN city_id SET DEFAULT nextval('public.lookup_cities_city_id_seq'::regclass);
+
+
+--
+-- TOC entry 5138 (class 2604 OID 34778)
+-- Name: lookup_classifications classification_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_classifications ALTER COLUMN classification_id SET DEFAULT nextval('public.lookup_classifications_classification_id_seq'::regclass);
+
+
+--
+-- TOC entry 5140 (class 2604 OID 34796)
+-- Name: lookup_complexions complexion_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_complexions ALTER COLUMN complexion_id SET DEFAULT nextval('public.lookup_complexions_complexion_id_seq'::regclass);
+
+
+--
+-- TOC entry 5134 (class 2604 OID 34744)
+-- Name: lookup_countries country_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_countries ALTER COLUMN country_id SET DEFAULT nextval('public.lookup_countries_country_id_seq'::regclass);
+
+
+--
+-- TOC entry 5186 (class 2604 OID 35198)
+-- Name: lookup_course_types id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_course_types ALTER COLUMN id SET DEFAULT nextval('public.lookup_course_types_id_seq'::regclass);
+
+
+--
+-- TOC entry 5154 (class 2604 OID 34920)
+-- Name: lookup_courtdocuments document_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_courtdocuments ALTER COLUMN document_id SET DEFAULT nextval('public.lookup_courtdocuments_document_id_seq'::regclass);
+
+
+--
+-- TOC entry 5155 (class 2604 OID 34929)
+-- Name: lookup_courtorders court_order_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_courtorders ALTER COLUMN court_order_id SET DEFAULT nextval('public.lookup_courtorders_court_order_id_seq'::regclass);
+
+
+--
+-- TOC entry 5151 (class 2604 OID 34893)
+-- Name: lookup_courts court_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_courts ALTER COLUMN court_id SET DEFAULT nextval('public.lookup_courts_court_id_seq'::regclass);
+
+
+--
+-- TOC entry 5161 (class 2604 OID 34983)
+-- Name: lookup_death_causes death_causes_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_death_causes ALTER COLUMN death_causes_id SET DEFAULT nextval('public.lookup_death_causes_death_causes_id_seq'::regclass);
+
+
+--
+-- TOC entry 5181 (class 2604 OID 35163)
+-- Name: lookup_deformitiesoramputations deformitiesoramputation_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_deformitiesoramputations ALTER COLUMN deformitiesoramputation_id SET DEFAULT nextval('public.lookup_deformitiesoramputations_deformitiesoramputation_id_seq'::regclass);
+
+
+--
+-- TOC entry 5187 (class 2604 OID 35207)
+-- Name: lookup_diet_types id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_diet_types ALTER COLUMN id SET DEFAULT nextval('public.lookup_diet_types_id_seq'::regclass);
+
+
+--
+-- TOC entry 5156 (class 2604 OID 34938)
+-- Name: lookup_discharged_reasons discharge_reason_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_discharged_reasons ALTER COLUMN discharge_reason_id SET DEFAULT nextval('public.lookup_discharged_reasons_discharge_reason_id_seq'::regclass);
+
+
+--
+-- TOC entry 5150 (class 2604 OID 34886)
+-- Name: lookup_divisions division_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_divisions ALTER COLUMN division_id SET DEFAULT nextval('public.lookup_divisions_division_id_seq'::regclass);
+
+
+--
+-- TOC entry 5160 (class 2604 OID 34974)
+-- Name: lookup_doctor_and_institutions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_doctor_and_institutions ALTER COLUMN id SET DEFAULT nextval('public.lookup_doctor_and_institutions_id_seq'::regclass);
+
+
+--
+-- TOC entry 5170 (class 2604 OID 35064)
+-- Name: lookup_ears ear_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_ears ALTER COLUMN ear_id SET DEFAULT nextval('public.lookup_ears_ear_id_seq'::regclass);
+
+
+--
+-- TOC entry 5158 (class 2604 OID 34956)
+-- Name: lookup_embassy embassy_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_embassy ALTER COLUMN embassy_id SET DEFAULT nextval('public.lookup_embassy_embassy_id_seq'::regclass);
+
+
+--
+-- TOC entry 5162 (class 2604 OID 34992)
+-- Name: lookup_externalinstitutions external_institution_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_externalinstitutions ALTER COLUMN external_institution_id SET DEFAULT nextval('public.lookup_externalinstitutions_external_institution_id_seq'::regclass);
+
+
+--
+-- TOC entry 5171 (class 2604 OID 35073)
+-- Name: lookup_eyebrows eyebrow_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_eyebrows ALTER COLUMN eyebrow_id SET DEFAULT nextval('public.lookup_eyebrows_eyebrow_id_seq'::regclass);
+
+
+--
+-- TOC entry 5141 (class 2604 OID 34805)
+-- Name: lookup_eyecolours eyecolour_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_eyecolours ALTER COLUMN eyecolour_id SET DEFAULT nextval('public.lookup_eyecolours_eyecolour_id_seq'::regclass);
+
+
+--
+-- TOC entry 5172 (class 2604 OID 35082)
+-- Name: lookup_eyedefects eyedefect_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_eyedefects ALTER COLUMN eyedefect_id SET DEFAULT nextval('public.lookup_eyedefects_eyedefect_id_seq'::regclass);
+
+
+--
+-- TOC entry 5142 (class 2604 OID 34814)
+-- Name: lookup_faceshape faceshape_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_faceshape ALTER COLUMN faceshape_id SET DEFAULT nextval('public.lookup_faceshape_faceshape_id_seq'::regclass);
+
+
+--
+-- TOC entry 5168 (class 2604 OID 35046)
+-- Name: lookup_facialhair facialhair_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_facialhair ALTER COLUMN facialhair_id SET DEFAULT nextval('public.lookup_facialhair_facialhair_id_seq'::regclass);
+
+
+--
+-- TOC entry 5169 (class 2604 OID 35055)
+-- Name: lookup_facialhaircolours facialhaircolour_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_facialhaircolours ALTER COLUMN facialhaircolour_id SET DEFAULT nextval('public.lookup_facialhaircolours_facialhaircolour_id_seq'::regclass);
+
+
+--
+-- TOC entry 5177 (class 2604 OID 35127)
+-- Name: lookup_forehead forehead_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_forehead ALTER COLUMN forehead_id SET DEFAULT nextval('public.lookup_forehead_forehead_id_seq'::regclass);
+
+
+--
+-- TOC entry 5147 (class 2604 OID 34859)
+-- Name: lookup_formsofid card_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_formsofid ALTER COLUMN card_id SET DEFAULT nextval('public.lookup_formsofid_card_id_seq'::regclass);
+
+
+--
+-- TOC entry 5167 (class 2604 OID 35037)
+-- Name: lookup_haircolours haircolour_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_haircolours ALTER COLUMN haircolour_id SET DEFAULT nextval('public.lookup_haircolours_haircolour_id_seq'::regclass);
+
+
+--
+-- TOC entry 5166 (class 2604 OID 35028)
+-- Name: lookup_hairstyles hairstyle_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_hairstyles ALTER COLUMN hairstyle_id SET DEFAULT nextval('public.lookup_hairstyles_hairstyle_id_seq'::regclass);
+
+
+--
+-- TOC entry 5159 (class 2604 OID 34965)
+-- Name: lookup_illnesses id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_illnesses ALTER COLUMN id SET DEFAULT nextval('public.lookup_illnesses_id_seq'::regclass);
+
+
+--
+-- TOC entry 5262 (class 2604 OID 35563)
+-- Name: lookup_images images_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_images ALTER COLUMN images_id SET DEFAULT nextval('public.lookup_images_images_id_seq'::regclass);
+
+
+--
+-- TOC entry 5149 (class 2604 OID 34877)
+-- Name: lookup_intake_stations intake_station_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_intake_stations ALTER COLUMN intake_station_id SET DEFAULT nextval('public.lookup_intake_stations_intake_station_id_seq'::regclass);
+
+
+--
+-- TOC entry 5174 (class 2604 OID 35100)
+-- Name: lookup_mouth mouth_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_mouth ALTER COLUMN mouth_id SET DEFAULT nextval('public.lookup_mouth_mouth_id_seq'::regclass);
+
+
+--
+-- TOC entry 5173 (class 2604 OID 35091)
+-- Name: lookup_nose nose_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_nose ALTER COLUMN nose_id SET DEFAULT nextval('public.lookup_nose_nose_id_seq'::regclass);
+
+
+--
+-- TOC entry 5146 (class 2604 OID 34850)
+-- Name: lookup_occupations occupation_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_occupations ALTER COLUMN occupation_id SET DEFAULT nextval('public.lookup_occupations_occupation_id_seq'::regclass);
+
+
+--
+-- TOC entry 5153 (class 2604 OID 34911)
+-- Name: lookup_offence_categories offenc_category_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_offence_categories ALTER COLUMN offenc_category_id SET DEFAULT nextval('public.lookup_offence_categories_offenc_category_id_seq'::regclass);
+
+
+--
+-- TOC entry 5152 (class 2604 OID 34902)
+-- Name: lookup_offences offence_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_offences ALTER COLUMN offence_id SET DEFAULT nextval('public.lookup_offences_offence_id_seq'::regclass);
+
+
+--
+-- TOC entry 5182 (class 2604 OID 35172)
+-- Name: lookup_pecularmarks_or_habits habits_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_pecularmarks_or_habits ALTER COLUMN habits_id SET DEFAULT nextval('public.lookup_pecularmarks_or_habits_habits_id_seq'::regclass);
+
+
+--
+-- TOC entry 5143 (class 2604 OID 34823)
+-- Name: lookup_races race_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_races ALTER COLUMN race_id SET DEFAULT nextval('public.lookup_races_race_id_seq'::regclass);
+
+
+--
+-- TOC entry 5144 (class 2604 OID 34832)
+-- Name: lookup_religions religion_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_religions ALTER COLUMN religion_id SET DEFAULT nextval('public.lookup_religions_religion_id_seq'::regclass);
+
+
+--
+-- TOC entry 5180 (class 2604 OID 35154)
+-- Name: lookup_scars scar_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_scars ALTER COLUMN scar_id SET DEFAULT nextval('public.lookup_scars_scar_id_seq'::regclass);
+
+
+--
+-- TOC entry 5178 (class 2604 OID 35136)
+-- Name: lookup_speech speech_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_speech ALTER COLUMN speech_id SET DEFAULT nextval('public.lookup_speech_speech_id_seq'::regclass);
+
+
+--
+-- TOC entry 5148 (class 2604 OID 34868)
+-- Name: lookup_stations station_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_stations ALTER COLUMN station_id SET DEFAULT nextval('public.lookup_stations_station_id_seq'::regclass);
+
+
+--
+-- TOC entry 5136 (class 2604 OID 34762)
+-- Name: lookup_streets street_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_streets ALTER COLUMN street_id SET DEFAULT nextval('public.lookup_streets_street_id_seq'::regclass);
+
+
+--
+-- TOC entry 5139 (class 2604 OID 34787)
+-- Name: lookup_subclassifications sub_class_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_subclassifications ALTER COLUMN sub_class_id SET DEFAULT nextval('public.lookup_subclassifications_sub_class_id_seq'::regclass);
+
+
+--
+-- TOC entry 5179 (class 2604 OID 35145)
+-- Name: lookup_tattoos tattoo_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_tattoos ALTER COLUMN tattoo_id SET DEFAULT nextval('public.lookup_tattoos_tattoo_id_seq'::regclass);
+
+
+--
+-- TOC entry 5175 (class 2604 OID 35109)
+-- Name: lookup_teeth teeth_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_teeth ALTER COLUMN teeth_id SET DEFAULT nextval('public.lookup_teeth_teeth_id_seq'::regclass);
+
+
+--
+-- TOC entry 5135 (class 2604 OID 34753)
+-- Name: lookup_towns town_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_towns ALTER COLUMN town_id SET DEFAULT nextval('public.lookup_towns_town_id_seq'::regclass);
+
+
+--
+-- TOC entry 5184 (class 2604 OID 35188)
+-- Name: lookup_training_institutions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_training_institutions ALTER COLUMN id SET DEFAULT nextval('public.lookup_training_institutions_id_seq'::regclass);
+
+
+--
+-- TOC entry 5183 (class 2604 OID 35181)
+-- Name: lookup_training_programs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_training_programs ALTER COLUMN id SET DEFAULT nextval('public.lookup_training_programs_id_seq'::regclass);
+
+
+--
+-- TOC entry 5163 (class 2604 OID 35001)
+-- Name: lookup_visit_types visit_type_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_visit_types ALTER COLUMN visit_type_id SET DEFAULT nextval('public.lookup_visit_types_visit_type_id_seq'::regclass);
+
+
+--
+-- TOC entry 5238 (class 2604 OID 35433)
+-- Name: medical_complaints id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.medical_complaints ALTER COLUMN id SET DEFAULT nextval('public.medical_complaints_id_seq'::regclass);
+
+
+--
+-- TOC entry 5240 (class 2604 OID 35441)
+-- Name: medical_diagnosis id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.medical_diagnosis ALTER COLUMN id SET DEFAULT nextval('public.medical_diagnosis_id_seq'::regclass);
+
+
+--
+-- TOC entry 5218 (class 2604 OID 35335)
+-- Name: offences offence_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.offences ALTER COLUMN offence_id SET DEFAULT nextval('public.offences_offence_id_seq'::regclass);
+
+
+--
+-- TOC entry 5250 (class 2604 OID 35481)
+-- Name: programs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.programs ALTER COLUMN id SET DEFAULT nextval('public.programs_id_seq'::regclass);
+
+
+--
+-- TOC entry 5226 (class 2604 OID 35377)
+-- Name: remandedcourtdates remandedcourtdates_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.remandedcourtdates ALTER COLUMN remandedcourtdates_id SET DEFAULT nextval('public.remandedcourtdates_remandedcourtdates_id_seq'::regclass);
+
+
+--
+-- TOC entry 5242 (class 2604 OID 35451)
+-- Name: restricted_diets id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.restricted_diets ALTER COLUMN id SET DEFAULT nextval('public.restricted_diets_id_seq'::regclass);
+
+
+--
+-- TOC entry 5219 (class 2604 OID 35342)
+-- Name: secondaryoffence secondary_offence_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.secondaryoffence ALTER COLUMN secondary_offence_id SET DEFAULT nextval('public.secondaryoffence_secondary_offence_id_seq'::regclass);
+
+
+--
+-- TOC entry 5244 (class 2604 OID 35459)
+-- Name: transferstoexternalinstitutions transfer_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transferstoexternalinstitutions ALTER COLUMN transfer_id SET DEFAULT nextval('public.transferstoexternalinstitutions_transfer_id_seq'::regclass);
+
+
+--
+-- TOC entry 5263 (class 2604 OID 36205)
+-- Name: users id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+
+--
+-- TOC entry 5246 (class 2604 OID 35469)
+-- Name: visits visit_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.visits ALTER COLUMN visit_id SET DEFAULT nextval('public.visits_visit_id_seq'::regclass);
+
+
+--
+-- TOC entry 5205 (class 2604 OID 35314)
+-- Name: warrant warrant_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.warrant ALTER COLUMN warrant_id SET DEFAULT nextval('public.warrant_warrant_id_seq'::regclass);
+
+
+--
+-- TOC entry 5254 (class 2604 OID 35501)
+-- Name: welfare welfare_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.welfare ALTER COLUMN welfare_id SET DEFAULT nextval('public.welfare_welfare_id_seq'::regclass);
+
+
+--
+-- TOC entry 5228 (class 2604 OID 35385)
+-- Name: writandnotes court_order_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.writandnotes ALTER COLUMN court_order_id SET DEFAULT nextval('public.writandnotes_court_order_id_seq'::regclass);
+
+
+--
+-- TOC entry 5230 (class 2604 OID 35395)
+-- Name: writandnotescourtdates writandnotescourtdates_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.writandnotescourtdates ALTER COLUMN writandnotescourtdates_id SET DEFAULT nextval('public.writandnotescourtdates_writandnotescourtdates_id_seq'::regclass);
+
+
+--
+-- TOC entry 5487 (class 2606 OID 35227)
+-- Name: addresses addresses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.addresses
+    ADD CONSTRAINT addresses_pkey PRIMARY KEY (address_id);
+
+
+--
+-- TOC entry 5564 (class 2606 OID 35418)
+-- Name: adjudication_and_reports adjudication_and_reports_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.adjudication_and_reports
+    ADD CONSTRAINT adjudication_and_reports_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5634 (class 2606 OID 36341)
+-- Name: affiliate_address affiliate_address_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliate_address
+    ADD CONSTRAINT affiliate_address_pkey PRIMARY KEY (affiliate_address_id);
+
+
+--
+-- TOC entry 5509 (class 2606 OID 35822)
+-- Name: affiliates_id_cards affiliates_id_cards_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliates_id_cards
+    ADD CONSTRAINT affiliates_id_cards_key UNIQUE (id_number, id_type, affiliates_id);
+
+
+--
+-- TOC entry 5511 (class 2606 OID 35290)
+-- Name: affiliates_id_cards affiliates_id_cards_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliates_id_cards
+    ADD CONSTRAINT affiliates_id_cards_pkey PRIMARY KEY (id_card_id);
+
+
+--
+-- TOC entry 5505 (class 2606 OID 35274)
+-- Name: affiliates affiliates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliates
+    ADD CONSTRAINT affiliates_pkey PRIMARY KEY (affiliates_pk);
+
+
+--
+-- TOC entry 5490 (class 2606 OID 35816)
+-- Name: aliases aliases_alias_inmate_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.aliases
+    ADD CONSTRAINT aliases_alias_inmate_key UNIQUE (alias, inmate_id);
+
+
+--
+-- TOC entry 5492 (class 2606 OID 35235)
+-- Name: aliases aliases_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.aliases
+    ADD CONSTRAINT aliases_pkey PRIMARY KEY (alias_id);
+
+
+--
+-- TOC entry 5518 (class 2606 OID 35309)
+-- Name: allocations allocations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.allocations
+    ADD CONSTRAINT allocations_pkey PRIMARY KEY (allocation_id);
+
+
+--
+-- TOC entry 5539 (class 2606 OID 35362)
+-- Name: appeal appeal_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.appeal
+    ADD CONSTRAINT appeal_pkey PRIMARY KEY (appeal_id);
+
+
+--
+-- TOC entry 5590 (class 2606 OID 35496)
+-- Name: assessment assessment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.assessment
+    ADD CONSTRAINT assessment_pkey PRIMARY KEY (assess_id);
+
+
+--
+-- TOC entry 5606 (class 2606 OID 35558)
+-- Name: auditdelete auditdelete_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auditdelete
+    ADD CONSTRAINT auditdelete_pkey PRIMARY KEY (delete_log_id);
+
+
+--
+-- TOC entry 5602 (class 2606 OID 35540)
+-- Name: auditinserts auditinserts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auditinserts
+    ADD CONSTRAINT auditinserts_pkey PRIMARY KEY (insert_log_id);
+
+
+--
+-- TOC entry 5600 (class 2606 OID 35531)
+-- Name: auditlogin auditlogin_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auditlogin
+    ADD CONSTRAINT auditlogin_pkey PRIMARY KEY (log_id);
+
+
+--
+-- TOC entry 5604 (class 2606 OID 35549)
+-- Name: auditupdates auditupdates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auditupdates
+    ADD CONSTRAINT auditupdates_pkey PRIMARY KEY (update_log_id);
+
+
+--
+-- TOC entry 5535 (class 2606 OID 35354)
+-- Name: bail bail_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bail
+    ADD CONSTRAINT bail_pkey PRIMARY KEY (bailed_id);
+
+
+--
+-- TOC entry 5561 (class 2606 OID 35408)
+-- Name: courtorderdischarge courtorderdischarge_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.courtorderdischarge
+    ADD CONSTRAINT courtorderdischarge_pkey PRIMARY KEY (courtorder_discharged_id);
+
+
+--
+-- TOC entry 5566 (class 2606 OID 35428)
+-- Name: deaths deaths_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.deaths
+    ADD CONSTRAINT deaths_pkey PRIMARY KEY (death_id);
+
+
+--
+-- TOC entry 5628 (class 2606 OID 36258)
+-- Name: departments departments_code_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.departments
+    ADD CONSTRAINT departments_code_key UNIQUE (code);
+
+
+--
+-- TOC entry 5630 (class 2606 OID 36256)
+-- Name: departments departments_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.departments
+    ADD CONSTRAINT departments_name_key UNIQUE (name);
+
+
+--
+-- TOC entry 5632 (class 2606 OID 36254)
+-- Name: departments departments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.departments
+    ADD CONSTRAINT departments_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5498 (class 2606 OID 35254)
+-- Name: descriptive descriptive_inmate_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.descriptive
+    ADD CONSTRAINT descriptive_inmate_id_key UNIQUE (inmate_id);
+
+
+--
+-- TOC entry 5500 (class 2606 OID 35252)
+-- Name: descriptive descriptive_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.descriptive
+    ADD CONSTRAINT descriptive_pkey PRIMARY KEY (descriptive_id);
+
+
+--
+-- TOC entry 5543 (class 2606 OID 35372)
+-- Name: discharge discharge_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discharge
+    ADD CONSTRAINT discharge_pkey PRIMARY KEY (discharged_id);
+
+
+--
+-- TOC entry 5503 (class 2606 OID 35264)
+-- Name: inmate_distinguishing_marks inmate_distinguishing_marks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inmate_distinguishing_marks
+    ADD CONSTRAINT inmate_distinguishing_marks_pkey PRIMARY KEY (mark_id);
+
+
+--
+-- TOC entry 5594 (class 2606 OID 35517)
+-- Name: inmateproperty inmateproperty_inmate_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inmateproperty
+    ADD CONSTRAINT inmateproperty_inmate_id_key UNIQUE (inmate_id);
+
+
+--
+-- TOC entry 5596 (class 2606 OID 35515)
+-- Name: inmateproperty inmateproperty_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inmateproperty
+    ADD CONSTRAINT inmateproperty_pkey PRIMARY KEY (property_id);
+
+
+--
+-- TOC entry 5485 (class 2606 OID 35217)
+-- Name: inmates inmates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inmates
+    ADD CONSTRAINT inmates_pkey PRIMARY KEY (inmate_id);
+
+
+--
+-- TOC entry 5598 (class 2606 OID 35524)
+-- Name: jp jp_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.jp
+    ADD CONSTRAINT jp_pkey PRIMARY KEY (jpid);
+
+
+--
+-- TOC entry 5494 (class 2606 OID 35818)
+-- Name: linkid linkid_links_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.linkid
+    ADD CONSTRAINT linkid_links_key UNIQUE (first_link, second_link);
+
+
+--
+-- TOC entry 5496 (class 2606 OID 35242)
+-- Name: linkid linkid_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.linkid
+    ADD CONSTRAINT linkid_pkey PRIMARY KEY (link_id);
+
+
+--
+-- TOC entry 5514 (class 2606 OID 35299)
+-- Name: lookup_affiliate_images lookup_affiliate_images_links_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_affiliate_images
+    ADD CONSTRAINT lookup_affiliate_images_links_key UNIQUE (links);
+
+
+--
+-- TOC entry 5516 (class 2606 OID 35297)
+-- Name: lookup_affiliate_images lookup_affiliate_images_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_affiliate_images
+    ADD CONSTRAINT lookup_affiliate_images_pkey PRIMARY KEY (images_id);
+
+
+--
+-- TOC entry 5396 (class 2606 OID 35012)
+-- Name: lookup_affiliate_relation lookup_affiliate_relation_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_affiliate_relation
+    ADD CONSTRAINT lookup_affiliate_relation_pkey PRIMARY KEY (relation_id);
+
+
+--
+-- TOC entry 5398 (class 2606 OID 35014)
+-- Name: lookup_affiliate_relation lookup_affiliate_relation_relation_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_affiliate_relation
+    ADD CONSTRAINT lookup_affiliate_relation_relation_key UNIQUE (relation);
+
+
+--
+-- TOC entry 5400 (class 2606 OID 35023)
+-- Name: lookup_aquaintance_types lookup_aquaintance_types_aquaintance_type_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_aquaintance_types
+    ADD CONSTRAINT lookup_aquaintance_types_aquaintance_type_key UNIQUE (aquaintance_type);
+
+
+--
+-- TOC entry 5402 (class 2606 OID 35021)
+-- Name: lookup_aquaintance_types lookup_aquaintance_types_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_aquaintance_types
+    ADD CONSTRAINT lookup_aquaintance_types_pkey PRIMARY KEY (aq_type_id);
+
+
+--
+-- TOC entry 5368 (class 2606 OID 34951)
+-- Name: lookup_bailtype lookup_bailtype_bailtype_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_bailtype
+    ADD CONSTRAINT lookup_bailtype_bailtype_key UNIQUE (bailtype);
+
+
+--
+-- TOC entry 5370 (class 2606 OID 34949)
+-- Name: lookup_bailtype lookup_bailtype_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_bailtype
+    ADD CONSTRAINT lookup_bailtype_pkey PRIMARY KEY (bailtype_id);
+
+
+--
+-- TOC entry 5321 (class 2606 OID 34845)
+-- Name: lookup_bodybuild lookup_bodybuild_build_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_bodybuild
+    ADD CONSTRAINT lookup_bodybuild_build_key UNIQUE (build);
+
+
+--
+-- TOC entry 5323 (class 2606 OID 34843)
+-- Name: lookup_bodybuild lookup_bodybuild_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_bodybuild
+    ADD CONSTRAINT lookup_bodybuild_pkey PRIMARY KEY (bodybuild_id);
+
+
+--
+-- TOC entry 5444 (class 2606 OID 35122)
+-- Name: lookup_chin lookup_chin_chin_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_chin
+    ADD CONSTRAINT lookup_chin_chin_key UNIQUE (chin);
+
+
+--
+-- TOC entry 5446 (class 2606 OID 35120)
+-- Name: lookup_chin lookup_chin_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_chin
+    ADD CONSTRAINT lookup_chin_pkey PRIMARY KEY (chin_id);
+
+
+--
+-- TOC entry 5291 (class 2606 OID 34773)
+-- Name: lookup_cities lookup_cities_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_cities
+    ADD CONSTRAINT lookup_cities_pkey PRIMARY KEY (city_id);
+
+
+--
+-- TOC entry 5293 (class 2606 OID 34782)
+-- Name: lookup_classifications lookup_classifications_classification_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_classifications
+    ADD CONSTRAINT lookup_classifications_classification_key UNIQUE (classification);
+
+
+--
+-- TOC entry 5295 (class 2606 OID 34780)
+-- Name: lookup_classifications lookup_classifications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_classifications
+    ADD CONSTRAINT lookup_classifications_pkey PRIMARY KEY (classification_id);
+
+
+--
+-- TOC entry 5301 (class 2606 OID 34800)
+-- Name: lookup_complexions lookup_complexions_complexion_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_complexions
+    ADD CONSTRAINT lookup_complexions_complexion_key UNIQUE (complexion);
+
+
+--
+-- TOC entry 5303 (class 2606 OID 34798)
+-- Name: lookup_complexions lookup_complexions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_complexions
+    ADD CONSTRAINT lookup_complexions_pkey PRIMARY KEY (complexion_id);
+
+
+--
+-- TOC entry 5279 (class 2606 OID 34748)
+-- Name: lookup_countries lookup_countries_country_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_countries
+    ADD CONSTRAINT lookup_countries_country_key UNIQUE (country);
+
+
+--
+-- TOC entry 5281 (class 2606 OID 34746)
+-- Name: lookup_countries lookup_countries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_countries
+    ADD CONSTRAINT lookup_countries_pkey PRIMARY KEY (country_id);
+
+
+--
+-- TOC entry 5478 (class 2606 OID 35202)
+-- Name: lookup_course_types lookup_course_types_acronym_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_course_types
+    ADD CONSTRAINT lookup_course_types_acronym_key UNIQUE (acronym);
+
+
+--
+-- TOC entry 5480 (class 2606 OID 35200)
+-- Name: lookup_course_types lookup_course_types_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_course_types
+    ADD CONSTRAINT lookup_course_types_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5356 (class 2606 OID 34924)
+-- Name: lookup_courtdocuments lookup_courtdocuments_document_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_courtdocuments
+    ADD CONSTRAINT lookup_courtdocuments_document_key UNIQUE (document);
+
+
+--
+-- TOC entry 5358 (class 2606 OID 34922)
+-- Name: lookup_courtdocuments lookup_courtdocuments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_courtdocuments
+    ADD CONSTRAINT lookup_courtdocuments_pkey PRIMARY KEY (document_id);
+
+
+--
+-- TOC entry 5360 (class 2606 OID 34933)
+-- Name: lookup_courtorders lookup_courtorders_court_order_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_courtorders
+    ADD CONSTRAINT lookup_courtorders_court_order_key UNIQUE (court_order);
+
+
+--
+-- TOC entry 5362 (class 2606 OID 34931)
+-- Name: lookup_courtorders lookup_courtorders_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_courtorders
+    ADD CONSTRAINT lookup_courtorders_pkey PRIMARY KEY (court_order_id);
+
+
+--
+-- TOC entry 5344 (class 2606 OID 34897)
+-- Name: lookup_courts lookup_courts_court_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_courts
+    ADD CONSTRAINT lookup_courts_court_name_key UNIQUE (court_name);
+
+
+--
+-- TOC entry 5346 (class 2606 OID 34895)
+-- Name: lookup_courts lookup_courts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_courts
+    ADD CONSTRAINT lookup_courts_pkey PRIMARY KEY (court_id);
+
+
+--
+-- TOC entry 5384 (class 2606 OID 34987)
+-- Name: lookup_death_causes lookup_death_causes_cause_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_death_causes
+    ADD CONSTRAINT lookup_death_causes_cause_key UNIQUE (cause);
+
+
+--
+-- TOC entry 5386 (class 2606 OID 34985)
+-- Name: lookup_death_causes lookup_death_causes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_death_causes
+    ADD CONSTRAINT lookup_death_causes_pkey PRIMARY KEY (death_causes_id);
+
+
+--
+-- TOC entry 5464 (class 2606 OID 35167)
+-- Name: lookup_deformitiesoramputations lookup_deformitiesoramputations_deformitiesoramputations_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_deformitiesoramputations
+    ADD CONSTRAINT lookup_deformitiesoramputations_deformitiesoramputations_key UNIQUE (deformitiesoramputations);
+
+
+--
+-- TOC entry 5466 (class 2606 OID 35165)
+-- Name: lookup_deformitiesoramputations lookup_deformitiesoramputations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_deformitiesoramputations
+    ADD CONSTRAINT lookup_deformitiesoramputations_pkey PRIMARY KEY (deformitiesoramputation_id);
+
+
+--
+-- TOC entry 5482 (class 2606 OID 35209)
+-- Name: lookup_diet_types lookup_diet_types_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_diet_types
+    ADD CONSTRAINT lookup_diet_types_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5364 (class 2606 OID 34940)
+-- Name: lookup_discharged_reasons lookup_discharged_reasons_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_discharged_reasons
+    ADD CONSTRAINT lookup_discharged_reasons_pkey PRIMARY KEY (discharge_reason_id);
+
+
+--
+-- TOC entry 5366 (class 2606 OID 34942)
+-- Name: lookup_discharged_reasons lookup_discharged_reasons_reason_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_discharged_reasons
+    ADD CONSTRAINT lookup_discharged_reasons_reason_key UNIQUE (reason);
+
+
+--
+-- TOC entry 5342 (class 2606 OID 34888)
+-- Name: lookup_divisions lookup_divisions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_divisions
+    ADD CONSTRAINT lookup_divisions_pkey PRIMARY KEY (division_id);
+
+
+--
+-- TOC entry 5380 (class 2606 OID 34978)
+-- Name: lookup_doctor_and_institutions lookup_doctor_and_institutions_doctor_or_institution_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_doctor_and_institutions
+    ADD CONSTRAINT lookup_doctor_and_institutions_doctor_or_institution_key UNIQUE (doctor_or_institution);
+
+
+--
+-- TOC entry 5382 (class 2606 OID 34976)
+-- Name: lookup_doctor_and_institutions lookup_doctor_and_institutions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_doctor_and_institutions
+    ADD CONSTRAINT lookup_doctor_and_institutions_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5420 (class 2606 OID 35068)
+-- Name: lookup_ears lookup_ears_ears_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_ears
+    ADD CONSTRAINT lookup_ears_ears_key UNIQUE (ears);
+
+
+--
+-- TOC entry 5422 (class 2606 OID 35066)
+-- Name: lookup_ears lookup_ears_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_ears
+    ADD CONSTRAINT lookup_ears_pkey PRIMARY KEY (ear_id);
+
+
+--
+-- TOC entry 5372 (class 2606 OID 34960)
+-- Name: lookup_embassy lookup_embassy_embassy_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_embassy
+    ADD CONSTRAINT lookup_embassy_embassy_key UNIQUE (embassy);
+
+
+--
+-- TOC entry 5374 (class 2606 OID 34958)
+-- Name: lookup_embassy lookup_embassy_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_embassy
+    ADD CONSTRAINT lookup_embassy_pkey PRIMARY KEY (embassy_id);
+
+
+--
+-- TOC entry 5388 (class 2606 OID 34996)
+-- Name: lookup_externalinstitutions lookup_externalinstitutions_institution_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_externalinstitutions
+    ADD CONSTRAINT lookup_externalinstitutions_institution_key UNIQUE (institution);
+
+
+--
+-- TOC entry 5390 (class 2606 OID 34994)
+-- Name: lookup_externalinstitutions lookup_externalinstitutions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_externalinstitutions
+    ADD CONSTRAINT lookup_externalinstitutions_pkey PRIMARY KEY (external_institution_id);
+
+
+--
+-- TOC entry 5424 (class 2606 OID 35077)
+-- Name: lookup_eyebrows lookup_eyebrows_eyebrows_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_eyebrows
+    ADD CONSTRAINT lookup_eyebrows_eyebrows_key UNIQUE (eyebrows);
+
+
+--
+-- TOC entry 5426 (class 2606 OID 35075)
+-- Name: lookup_eyebrows lookup_eyebrows_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_eyebrows
+    ADD CONSTRAINT lookup_eyebrows_pkey PRIMARY KEY (eyebrow_id);
+
+
+--
+-- TOC entry 5305 (class 2606 OID 34809)
+-- Name: lookup_eyecolours lookup_eyecolours_eyecolour_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_eyecolours
+    ADD CONSTRAINT lookup_eyecolours_eyecolour_key UNIQUE (eyecolour);
+
+
+--
+-- TOC entry 5307 (class 2606 OID 34807)
+-- Name: lookup_eyecolours lookup_eyecolours_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_eyecolours
+    ADD CONSTRAINT lookup_eyecolours_pkey PRIMARY KEY (eyecolour_id);
+
+
+--
+-- TOC entry 5428 (class 2606 OID 35086)
+-- Name: lookup_eyedefects lookup_eyedefects_eyedefects_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_eyedefects
+    ADD CONSTRAINT lookup_eyedefects_eyedefects_key UNIQUE (eyedefects);
+
+
+--
+-- TOC entry 5430 (class 2606 OID 35084)
+-- Name: lookup_eyedefects lookup_eyedefects_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_eyedefects
+    ADD CONSTRAINT lookup_eyedefects_pkey PRIMARY KEY (eyedefect_id);
+
+
+--
+-- TOC entry 5309 (class 2606 OID 34818)
+-- Name: lookup_faceshape lookup_faceshape_faceshape_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_faceshape
+    ADD CONSTRAINT lookup_faceshape_faceshape_key UNIQUE (faceshape);
+
+
+--
+-- TOC entry 5311 (class 2606 OID 34816)
+-- Name: lookup_faceshape lookup_faceshape_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_faceshape
+    ADD CONSTRAINT lookup_faceshape_pkey PRIMARY KEY (faceshape_id);
+
+
+--
+-- TOC entry 5412 (class 2606 OID 35050)
+-- Name: lookup_facialhair lookup_facialhair_facialhair_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_facialhair
+    ADD CONSTRAINT lookup_facialhair_facialhair_key UNIQUE (facialhair);
+
+
+--
+-- TOC entry 5414 (class 2606 OID 35048)
+-- Name: lookup_facialhair lookup_facialhair_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_facialhair
+    ADD CONSTRAINT lookup_facialhair_pkey PRIMARY KEY (facialhair_id);
+
+
+--
+-- TOC entry 5416 (class 2606 OID 35059)
+-- Name: lookup_facialhaircolours lookup_facialhaircolours_facialhaircolour_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_facialhaircolours
+    ADD CONSTRAINT lookup_facialhaircolours_facialhaircolour_key UNIQUE (facialhaircolour);
+
+
+--
+-- TOC entry 5418 (class 2606 OID 35057)
+-- Name: lookup_facialhaircolours lookup_facialhaircolours_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_facialhaircolours
+    ADD CONSTRAINT lookup_facialhaircolours_pkey PRIMARY KEY (facialhaircolour_id);
+
+
+--
+-- TOC entry 5448 (class 2606 OID 35131)
+-- Name: lookup_forehead lookup_forehead_forehead_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_forehead
+    ADD CONSTRAINT lookup_forehead_forehead_key UNIQUE (forehead);
+
+
+--
+-- TOC entry 5450 (class 2606 OID 35129)
+-- Name: lookup_forehead lookup_forehead_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_forehead
+    ADD CONSTRAINT lookup_forehead_pkey PRIMARY KEY (forehead_id);
+
+
+--
+-- TOC entry 5329 (class 2606 OID 34863)
+-- Name: lookup_formsofid lookup_formsofid_id_card_type_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_formsofid
+    ADD CONSTRAINT lookup_formsofid_id_card_type_key UNIQUE (id_card_type);
+
+
+--
+-- TOC entry 5331 (class 2606 OID 34861)
+-- Name: lookup_formsofid lookup_formsofid_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_formsofid
+    ADD CONSTRAINT lookup_formsofid_pkey PRIMARY KEY (card_id);
+
+
+--
+-- TOC entry 5408 (class 2606 OID 35041)
+-- Name: lookup_haircolours lookup_haircolours_haircolour_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_haircolours
+    ADD CONSTRAINT lookup_haircolours_haircolour_key UNIQUE (haircolour);
+
+
+--
+-- TOC entry 5410 (class 2606 OID 35039)
+-- Name: lookup_haircolours lookup_haircolours_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_haircolours
+    ADD CONSTRAINT lookup_haircolours_pkey PRIMARY KEY (haircolour_id);
+
+
+--
+-- TOC entry 5404 (class 2606 OID 35032)
+-- Name: lookup_hairstyles lookup_hairstyles_hairstyle_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_hairstyles
+    ADD CONSTRAINT lookup_hairstyles_hairstyle_key UNIQUE (hairstyle);
+
+
+--
+-- TOC entry 5406 (class 2606 OID 35030)
+-- Name: lookup_hairstyles lookup_hairstyles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_hairstyles
+    ADD CONSTRAINT lookup_hairstyles_pkey PRIMARY KEY (hairstyle_id);
+
+
+--
+-- TOC entry 5376 (class 2606 OID 34969)
+-- Name: lookup_illnesses lookup_illnesses_illness_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_illnesses
+    ADD CONSTRAINT lookup_illnesses_illness_key UNIQUE (illness);
+
+
+--
+-- TOC entry 5378 (class 2606 OID 34967)
+-- Name: lookup_illnesses lookup_illnesses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_illnesses
+    ADD CONSTRAINT lookup_illnesses_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5608 (class 2606 OID 35567)
+-- Name: lookup_images lookup_images_links_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_images
+    ADD CONSTRAINT lookup_images_links_key UNIQUE (links);
+
+
+--
+-- TOC entry 5610 (class 2606 OID 35565)
+-- Name: lookup_images lookup_images_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_images
+    ADD CONSTRAINT lookup_images_pkey PRIMARY KEY (images_id);
+
+
+--
+-- TOC entry 5337 (class 2606 OID 34881)
+-- Name: lookup_intake_stations lookup_intake_stations_intake_station_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_intake_stations
+    ADD CONSTRAINT lookup_intake_stations_intake_station_name_key UNIQUE (intake_station_name);
+
+
+--
+-- TOC entry 5339 (class 2606 OID 34879)
+-- Name: lookup_intake_stations lookup_intake_stations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_intake_stations
+    ADD CONSTRAINT lookup_intake_stations_pkey PRIMARY KEY (intake_station_id);
+
+
+--
+-- TOC entry 5436 (class 2606 OID 35104)
+-- Name: lookup_mouth lookup_mouth_mouth_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_mouth
+    ADD CONSTRAINT lookup_mouth_mouth_key UNIQUE (mouth);
+
+
+--
+-- TOC entry 5438 (class 2606 OID 35102)
+-- Name: lookup_mouth lookup_mouth_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_mouth
+    ADD CONSTRAINT lookup_mouth_pkey PRIMARY KEY (mouth_id);
+
+
+--
+-- TOC entry 5432 (class 2606 OID 35095)
+-- Name: lookup_nose lookup_nose_nose_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_nose
+    ADD CONSTRAINT lookup_nose_nose_key UNIQUE (nose);
+
+
+--
+-- TOC entry 5434 (class 2606 OID 35093)
+-- Name: lookup_nose lookup_nose_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_nose
+    ADD CONSTRAINT lookup_nose_pkey PRIMARY KEY (nose_id);
+
+
+--
+-- TOC entry 5325 (class 2606 OID 34854)
+-- Name: lookup_occupations lookup_occupations_occupation_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_occupations
+    ADD CONSTRAINT lookup_occupations_occupation_key UNIQUE (occupation);
+
+
+--
+-- TOC entry 5327 (class 2606 OID 34852)
+-- Name: lookup_occupations lookup_occupations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_occupations
+    ADD CONSTRAINT lookup_occupations_pkey PRIMARY KEY (occupation_id);
+
+
+--
+-- TOC entry 5352 (class 2606 OID 34913)
+-- Name: lookup_offence_categories lookup_offence_categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_offence_categories
+    ADD CONSTRAINT lookup_offence_categories_pkey PRIMARY KEY (offenc_category_id);
+
+
+--
+-- TOC entry 5354 (class 2606 OID 34915)
+-- Name: lookup_offence_categories lookup_offence_categories_primary_or_secondary_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_offence_categories
+    ADD CONSTRAINT lookup_offence_categories_primary_or_secondary_key UNIQUE (primary_or_secondary);
+
+
+--
+-- TOC entry 5348 (class 2606 OID 34906)
+-- Name: lookup_offences lookup_offences_offence_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_offences
+    ADD CONSTRAINT lookup_offences_offence_key UNIQUE (offence);
+
+
+--
+-- TOC entry 5350 (class 2606 OID 34904)
+-- Name: lookup_offences lookup_offences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_offences
+    ADD CONSTRAINT lookup_offences_pkey PRIMARY KEY (offence_id);
+
+
+--
+-- TOC entry 5468 (class 2606 OID 35176)
+-- Name: lookup_pecularmarks_or_habits lookup_pecularmarks_or_habits_marks_or_habits_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_pecularmarks_or_habits
+    ADD CONSTRAINT lookup_pecularmarks_or_habits_marks_or_habits_key UNIQUE (marks_or_habits);
+
+
+--
+-- TOC entry 5470 (class 2606 OID 35174)
+-- Name: lookup_pecularmarks_or_habits lookup_pecularmarks_or_habits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_pecularmarks_or_habits
+    ADD CONSTRAINT lookup_pecularmarks_or_habits_pkey PRIMARY KEY (habits_id);
+
+
+--
+-- TOC entry 5313 (class 2606 OID 34825)
+-- Name: lookup_races lookup_races_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_races
+    ADD CONSTRAINT lookup_races_pkey PRIMARY KEY (race_id);
+
+
+--
+-- TOC entry 5315 (class 2606 OID 34827)
+-- Name: lookup_races lookup_races_race_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_races
+    ADD CONSTRAINT lookup_races_race_key UNIQUE (race);
+
+
+--
+-- TOC entry 5317 (class 2606 OID 34834)
+-- Name: lookup_religions lookup_religions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_religions
+    ADD CONSTRAINT lookup_religions_pkey PRIMARY KEY (religion_id);
+
+
+--
+-- TOC entry 5319 (class 2606 OID 34836)
+-- Name: lookup_religions lookup_religions_religion_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_religions
+    ADD CONSTRAINT lookup_religions_religion_key UNIQUE (religion);
+
+
+--
+-- TOC entry 5460 (class 2606 OID 35156)
+-- Name: lookup_scars lookup_scars_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_scars
+    ADD CONSTRAINT lookup_scars_pkey PRIMARY KEY (scar_id);
+
+
+--
+-- TOC entry 5462 (class 2606 OID 35158)
+-- Name: lookup_scars lookup_scars_scars_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_scars
+    ADD CONSTRAINT lookup_scars_scars_key UNIQUE (scars);
+
+
+--
+-- TOC entry 5452 (class 2606 OID 35138)
+-- Name: lookup_speech lookup_speech_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_speech
+    ADD CONSTRAINT lookup_speech_pkey PRIMARY KEY (speech_id);
+
+
+--
+-- TOC entry 5454 (class 2606 OID 35140)
+-- Name: lookup_speech lookup_speech_speech_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_speech
+    ADD CONSTRAINT lookup_speech_speech_key UNIQUE (speech);
+
+
+--
+-- TOC entry 5333 (class 2606 OID 34870)
+-- Name: lookup_stations lookup_stations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_stations
+    ADD CONSTRAINT lookup_stations_pkey PRIMARY KEY (station_id);
+
+
+--
+-- TOC entry 5335 (class 2606 OID 34872)
+-- Name: lookup_stations lookup_stations_station_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_stations
+    ADD CONSTRAINT lookup_stations_station_name_key UNIQUE (station_name);
+
+
+--
+-- TOC entry 5287 (class 2606 OID 34764)
+-- Name: lookup_streets lookup_streets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_streets
+    ADD CONSTRAINT lookup_streets_pkey PRIMARY KEY (street_id);
+
+
+--
+-- TOC entry 5289 (class 2606 OID 34766)
+-- Name: lookup_streets lookup_streets_street_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_streets
+    ADD CONSTRAINT lookup_streets_street_key UNIQUE (street);
+
+
+--
+-- TOC entry 5297 (class 2606 OID 34789)
+-- Name: lookup_subclassifications lookup_subclassifications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_subclassifications
+    ADD CONSTRAINT lookup_subclassifications_pkey PRIMARY KEY (sub_class_id);
+
+
+--
+-- TOC entry 5299 (class 2606 OID 34791)
+-- Name: lookup_subclassifications lookup_subclassifications_sub_class_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_subclassifications
+    ADD CONSTRAINT lookup_subclassifications_sub_class_key UNIQUE (sub_class);
+
+
+--
+-- TOC entry 5456 (class 2606 OID 35147)
+-- Name: lookup_tattoos lookup_tattoos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_tattoos
+    ADD CONSTRAINT lookup_tattoos_pkey PRIMARY KEY (tattoo_id);
+
+
+--
+-- TOC entry 5458 (class 2606 OID 35149)
+-- Name: lookup_tattoos lookup_tattoos_tattoos_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_tattoos
+    ADD CONSTRAINT lookup_tattoos_tattoos_key UNIQUE (tattoos);
+
+
+--
+-- TOC entry 5440 (class 2606 OID 35111)
+-- Name: lookup_teeth lookup_teeth_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_teeth
+    ADD CONSTRAINT lookup_teeth_pkey PRIMARY KEY (teeth_id);
+
+
+--
+-- TOC entry 5442 (class 2606 OID 35113)
+-- Name: lookup_teeth lookup_teeth_teeth_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_teeth
+    ADD CONSTRAINT lookup_teeth_teeth_key UNIQUE (teeth);
+
+
+--
+-- TOC entry 5283 (class 2606 OID 34757)
+-- Name: lookup_towns lookup_towns_community_region_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_towns
+    ADD CONSTRAINT lookup_towns_community_region_key UNIQUE (community, region);
+
+
+--
+-- TOC entry 5285 (class 2606 OID 34755)
+-- Name: lookup_towns lookup_towns_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_towns
+    ADD CONSTRAINT lookup_towns_pkey PRIMARY KEY (town_id);
+
+
+--
+-- TOC entry 5474 (class 2606 OID 35193)
+-- Name: lookup_training_institutions lookup_training_institutions_organisation_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_training_institutions
+    ADD CONSTRAINT lookup_training_institutions_organisation_key UNIQUE (organisation);
+
+
+--
+-- TOC entry 5476 (class 2606 OID 35191)
+-- Name: lookup_training_institutions lookup_training_institutions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_training_institutions
+    ADD CONSTRAINT lookup_training_institutions_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5472 (class 2606 OID 35183)
+-- Name: lookup_training_programs lookup_training_programs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_training_programs
+    ADD CONSTRAINT lookup_training_programs_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5392 (class 2606 OID 35003)
+-- Name: lookup_visit_types lookup_visit_types_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_visit_types
+    ADD CONSTRAINT lookup_visit_types_pkey PRIMARY KEY (visit_type_id);
+
+
+--
+-- TOC entry 5394 (class 2606 OID 35005)
+-- Name: lookup_visit_types lookup_visit_types_visit_type_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_visit_types
+    ADD CONSTRAINT lookup_visit_types_visit_type_key UNIQUE (visit_type);
+
+
+--
+-- TOC entry 5570 (class 2606 OID 35436)
+-- Name: medical_complaints medical_complaints_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.medical_complaints
+    ADD CONSTRAINT medical_complaints_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5573 (class 2606 OID 35446)
+-- Name: medical_diagnosis medical_diagnosis_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.medical_diagnosis
+    ADD CONSTRAINT medical_diagnosis_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5530 (class 2606 OID 35337)
+-- Name: offences offences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.offences
+    ADD CONSTRAINT offences_pkey PRIMARY KEY (offence_id);
+
+
+--
+-- TOC entry 5588 (class 2606 OID 35486)
+-- Name: programs programs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.programs
+    ADD CONSTRAINT programs_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5549 (class 2606 OID 35824)
+-- Name: remandedcourtdates remandedcourtdates_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.remandedcourtdates
+    ADD CONSTRAINT remandedcourtdates_key UNIQUE (inmate_id, warrant_id, date_to_attend);
+
+
+--
+-- TOC entry 5551 (class 2606 OID 35380)
+-- Name: remandedcourtdates remandedcourtdates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.remandedcourtdates
+    ADD CONSTRAINT remandedcourtdates_pkey PRIMARY KEY (remandedcourtdates_id);
+
+
+--
+-- TOC entry 5575 (class 2606 OID 35454)
+-- Name: restricted_diets restricted_diets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.restricted_diets
+    ADD CONSTRAINT restricted_diets_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5533 (class 2606 OID 35344)
+-- Name: secondaryoffence secondaryoffence_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.secondaryoffence
+    ADD CONSTRAINT secondaryoffence_pkey PRIMARY KEY (secondary_offence_id);
+
+
+--
+-- TOC entry 5578 (class 2606 OID 35828)
+-- Name: transferstoexternalinstitutions transfers_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transferstoexternalinstitutions
+    ADD CONSTRAINT transfers_key UNIQUE (institution, date_transfered, inmate_id);
+
+
+--
+-- TOC entry 5580 (class 2606 OID 35464)
+-- Name: transferstoexternalinstitutions transferstoexternalinstitutions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transferstoexternalinstitutions
+    ADD CONSTRAINT transferstoexternalinstitutions_pkey PRIMARY KEY (transfer_id);
+
+
+--
+-- TOC entry 5626 (class 2606 OID 36225)
+-- Name: user_roles user_roles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_roles
+    ADD CONSTRAINT user_roles_pkey PRIMARY KEY (user_id, roles);
+
+
+--
+-- TOC entry 5618 (class 2606 OID 36219)
+-- Name: users users_email_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_email_key UNIQUE (email);
+
+
+--
+-- TOC entry 5620 (class 2606 OID 36215)
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5622 (class 2606 OID 36217)
+-- Name: users users_username_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_username_key UNIQUE (username);
+
+
+--
+-- TOC entry 5585 (class 2606 OID 35476)
+-- Name: visits visits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.visits
+    ADD CONSTRAINT visits_pkey PRIMARY KEY (visit_id);
+
+
+--
+-- TOC entry 5525 (class 2606 OID 35654)
+-- Name: warrant warrant_inmate_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.warrant
+    ADD CONSTRAINT warrant_inmate_unique UNIQUE (warrant_id, inmate_id);
+
+
+--
+-- TOC entry 5527 (class 2606 OID 35330)
+-- Name: warrant warrant_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.warrant
+    ADD CONSTRAINT warrant_pkey PRIMARY KEY (warrant_id);
+
+
+--
+-- TOC entry 5592 (class 2606 OID 35506)
+-- Name: welfare welfare_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.welfare
+    ADD CONSTRAINT welfare_pkey PRIMARY KEY (welfare_id);
+
+
+--
+-- TOC entry 5554 (class 2606 OID 35390)
+-- Name: writandnotes writandnotes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.writandnotes
+    ADD CONSTRAINT writandnotes_pkey PRIMARY KEY (court_order_id);
+
+
+--
+-- TOC entry 5557 (class 2606 OID 35826)
+-- Name: writandnotescourtdates writandnotescourtdates_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.writandnotescourtdates
+    ADD CONSTRAINT writandnotescourtdates_key UNIQUE (inmate_id, writ_id, date_to_attend);
+
+
+--
+-- TOC entry 5559 (class 2606 OID 35398)
+-- Name: writandnotescourtdates writandnotescourtdates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.writandnotescourtdates
+    ADD CONSTRAINT writandnotescourtdates_pkey PRIMARY KEY (writandnotescourtdates_id);
+
+
+--
+-- TOC entry 5488 (class 1259 OID 35829)
+-- Name: idx_addresses_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_addresses_inmate_id ON public.addresses USING btree (inmate_id);
+
+
+--
+-- TOC entry 5635 (class 1259 OID 36347)
+-- Name: idx_affiliate_address_affiliates_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_affiliate_address_affiliates_id ON public.affiliate_address USING btree (affiliates_id);
+
+
+--
+-- TOC entry 5512 (class 1259 OID 35858)
+-- Name: idx_affiliates_id_cards_affiliates_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_affiliates_id_cards_affiliates_id ON public.affiliates_id_cards USING btree (affiliates_id);
+
+
+--
+-- TOC entry 5506 (class 1259 OID 35830)
+-- Name: idx_affiliates_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_affiliates_inmate_id ON public.affiliates USING btree (inmate_id);
+
+
+--
+-- TOC entry 5507 (class 1259 OID 35862)
+-- Name: idx_affiliates_names; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_affiliates_names ON public.affiliates USING btree (firstname, lastname, othername);
+
+
+--
+-- TOC entry 5519 (class 1259 OID 35831)
+-- Name: idx_allocations_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_allocations_inmate_id ON public.allocations USING btree (inmate_id);
+
+
+--
+-- TOC entry 5520 (class 1259 OID 35832)
+-- Name: idx_allocations_station; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_allocations_station ON public.allocations USING btree (station);
+
+
+--
+-- TOC entry 5540 (class 1259 OID 35855)
+-- Name: idx_appeal_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_appeal_inmate_id ON public.appeal USING btree (inmate_id);
+
+
+--
+-- TOC entry 5541 (class 1259 OID 35854)
+-- Name: idx_appeal_warrant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_appeal_warrant_id ON public.appeal USING btree (warrant_id);
+
+
+--
+-- TOC entry 5536 (class 1259 OID 35851)
+-- Name: idx_bail_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_bail_inmate_id ON public.bail USING btree (inmate_id);
+
+
+--
+-- TOC entry 5537 (class 1259 OID 35850)
+-- Name: idx_bail_warrant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_bail_warrant_id ON public.bail USING btree (warrant_id);
+
+
+--
+-- TOC entry 5562 (class 1259 OID 35856)
+-- Name: idx_courtorderdischarge_courtorder_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_courtorderdischarge_courtorder_id ON public.courtorderdischarge USING btree (courtorder_id);
+
+
+--
+-- TOC entry 5567 (class 1259 OID 35849)
+-- Name: idx_deaths_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_deaths_inmate_id ON public.deaths USING btree (inmate_id);
+
+
+--
+-- TOC entry 5544 (class 1259 OID 35853)
+-- Name: idx_discharge_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_discharge_inmate_id ON public.discharge USING btree (inmate_id);
+
+
+--
+-- TOC entry 5545 (class 1259 OID 35852)
+-- Name: idx_discharge_warrant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_discharge_warrant_id ON public.discharge USING btree (warrant_id);
+
+
+--
+-- TOC entry 5501 (class 1259 OID 35859)
+-- Name: idx_inmate_distinguishing_marks_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_inmate_distinguishing_marks_inmate_id ON public.inmate_distinguishing_marks USING btree (inmate_id);
+
+
+--
+-- TOC entry 5483 (class 1259 OID 35861)
+-- Name: idx_inmates_names; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_inmates_names ON public.inmates USING btree (first_name, last_name, other_name);
+
+
+--
+-- TOC entry 5340 (class 1259 OID 35860)
+-- Name: idx_lookup_divisions_station_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_lookup_divisions_station_id ON public.lookup_divisions USING btree (station_id);
+
+
+--
+-- TOC entry 5568 (class 1259 OID 35839)
+-- Name: idx_medical_complaints_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_medical_complaints_inmate_id ON public.medical_complaints USING btree (inmate_id);
+
+
+--
+-- TOC entry 5571 (class 1259 OID 35840)
+-- Name: idx_medical_diagnosis_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_medical_diagnosis_inmate_id ON public.medical_diagnosis USING btree (inmate_id);
+
+
+--
+-- TOC entry 5528 (class 1259 OID 35842)
+-- Name: idx_offences_warrant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_offences_warrant_id ON public.offences USING btree (warrant_id);
+
+
+--
+-- TOC entry 5586 (class 1259 OID 35841)
+-- Name: idx_programs_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_programs_inmate_id ON public.programs USING btree (inmate_id);
+
+
+--
+-- TOC entry 5546 (class 1259 OID 35845)
+-- Name: idx_remandedcourtdates_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_remandedcourtdates_inmate_id ON public.remandedcourtdates USING btree (inmate_id);
+
+
+--
+-- TOC entry 5547 (class 1259 OID 35844)
+-- Name: idx_remandedcourtdates_warrant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_remandedcourtdates_warrant_id ON public.remandedcourtdates USING btree (warrant_id);
+
+
+--
+-- TOC entry 5531 (class 1259 OID 35843)
+-- Name: idx_secondaryoffence_warrant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_secondaryoffence_warrant_id ON public.secondaryoffence USING btree (warrant_id);
+
+
+--
+-- TOC entry 5576 (class 1259 OID 35848)
+-- Name: idx_transferstoexternalinstitutions_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_transferstoexternalinstitutions_inmate_id ON public.transferstoexternalinstitutions USING btree (inmate_id);
+
+
+--
+-- TOC entry 5623 (class 1259 OID 36235)
+-- Name: idx_user_roles_roles; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_user_roles_roles ON public.user_roles USING btree (roles);
+
+
+--
+-- TOC entry 5624 (class 1259 OID 36234)
+-- Name: idx_user_roles_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_user_roles_user_id ON public.user_roles USING btree (user_id);
+
+
+--
+-- TOC entry 5611 (class 1259 OID 36288)
+-- Name: idx_users_account_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_users_account_status ON public.users USING btree (account_status);
+
+
+--
+-- TOC entry 5612 (class 1259 OID 36286)
+-- Name: idx_users_department_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_users_department_id ON public.users USING btree (department_id);
+
+
+--
+-- TOC entry 5613 (class 1259 OID 36232)
+-- Name: idx_users_email; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_users_email ON public.users USING btree (email);
+
+
+--
+-- TOC entry 5614 (class 1259 OID 36233)
+-- Name: idx_users_enabled; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_users_enabled ON public.users USING btree (enabled);
+
+
+--
+-- TOC entry 5615 (class 1259 OID 36287)
+-- Name: idx_users_prison_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_users_prison_id ON public.users USING btree (prison_id);
+
+
+--
+-- TOC entry 5616 (class 1259 OID 36231)
+-- Name: idx_users_username; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_users_username ON public.users USING btree (username);
+
+
+--
+-- TOC entry 5581 (class 1259 OID 35837)
+-- Name: idx_visits_affiliate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_visits_affiliate_id ON public.visits USING btree (affiliate_id);
+
+
+--
+-- TOC entry 5582 (class 1259 OID 35838)
+-- Name: idx_visits_date_visited; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_visits_date_visited ON public.visits USING btree (date_visited);
+
+
+--
+-- TOC entry 5583 (class 1259 OID 35836)
+-- Name: idx_visits_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_visits_inmate_id ON public.visits USING btree (inmate_id);
+
+
+--
+-- TOC entry 5521 (class 1259 OID 35834)
+-- Name: idx_warrant_court; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_warrant_court ON public.warrant USING btree (court);
+
+
+--
+-- TOC entry 5522 (class 1259 OID 35833)
+-- Name: idx_warrant_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_warrant_inmate_id ON public.warrant USING btree (inmate_id);
+
+
+--
+-- TOC entry 5523 (class 1259 OID 35835)
+-- Name: idx_warrant_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_warrant_status ON public.warrant USING btree (status);
+
+
+--
+-- TOC entry 5552 (class 1259 OID 35846)
+-- Name: idx_writandnotes_inmate_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_writandnotes_inmate_id ON public.writandnotes USING btree (inmate_id);
+
+
+--
+-- TOC entry 5555 (class 1259 OID 35847)
+-- Name: idx_writandnotescourtdates_writ_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_writandnotescourtdates_writ_id ON public.writandnotescourtdates USING btree (writ_id);
+
+
+--
+-- TOC entry 5686 (class 2620 OID 36236)
+-- Name: users update_users_updated_at; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+
+
+--
+-- TOC entry 5638 (class 2606 OID 35578)
+-- Name: addresses fk_addresses_city; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.addresses
+    ADD CONSTRAINT fk_addresses_city FOREIGN KEY (city, region) REFERENCES public.lookup_towns(community, region) ON UPDATE CASCADE;
+
+
+--
+-- TOC entry 5639 (class 2606 OID 35583)
+-- Name: addresses fk_addresses_country; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.addresses
+    ADD CONSTRAINT fk_addresses_country FOREIGN KEY (country) REFERENCES public.lookup_countries(country) ON UPDATE CASCADE;
+
+
+--
+-- TOC entry 5640 (class 2606 OID 35588)
+-- Name: addresses fk_addresses_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.addresses
+    ADD CONSTRAINT fk_addresses_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5685 (class 2606 OID 36342)
+-- Name: affiliate_address fk_affiliate_address_affiliation; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliate_address
+    ADD CONSTRAINT fk_affiliate_address_affiliation FOREIGN KEY (affiliates_id) REFERENCES public.affiliates(affiliates_pk) ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5648 (class 2606 OID 35613)
+-- Name: lookup_affiliate_images fk_affiliate_images_affiliate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_affiliate_images
+    ADD CONSTRAINT fk_affiliate_images_affiliate FOREIGN KEY (affiliate_id) REFERENCES public.affiliates(affiliates_pk) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5647 (class 2606 OID 35608)
+-- Name: affiliates_id_cards fk_affiliates_id_cards_affiliate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliates_id_cards
+    ADD CONSTRAINT fk_affiliates_id_cards_affiliate FOREIGN KEY (affiliates_id) REFERENCES public.affiliates(affiliates_pk) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5646 (class 2606 OID 35593)
+-- Name: affiliates fk_affiliates_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliates
+    ADD CONSTRAINT fk_affiliates_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5641 (class 2606 OID 35618)
+-- Name: aliases fk_aliases_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.aliases
+    ADD CONSTRAINT fk_aliases_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5649 (class 2606 OID 35648)
+-- Name: allocations fk_allocations_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.allocations
+    ADD CONSTRAINT fk_allocations_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5650 (class 2606 OID 35643)
+-- Name: allocations fk_allocations_station; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.allocations
+    ADD CONSTRAINT fk_allocations_station FOREIGN KEY (station) REFERENCES public.lookup_stations(station_name) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5658 (class 2606 OID 35690)
+-- Name: appeal fk_appeal_warrant; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.appeal
+    ADD CONSTRAINT fk_appeal_warrant FOREIGN KEY (warrant_id, inmate_id) REFERENCES public.warrant(warrant_id, inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5679 (class 2606 OID 35795)
+-- Name: assessment fk_assessment_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.assessment
+    ADD CONSTRAINT fk_assessment_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5657 (class 2606 OID 35685)
+-- Name: bail fk_bail_warrant; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bail
+    ADD CONSTRAINT fk_bail_warrant FOREIGN KEY (warrant_id, inmate_id) REFERENCES public.warrant(warrant_id, inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5665 (class 2606 OID 35725)
+-- Name: courtorderdischarge fk_courtorderdischarge_writ; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.courtorderdischarge
+    ADD CONSTRAINT fk_courtorderdischarge_writ FOREIGN KEY (courtorder_id) REFERENCES public.writandnotes(court_order_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5666 (class 2606 OID 35730)
+-- Name: deaths fk_deaths_cause; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.deaths
+    ADD CONSTRAINT fk_deaths_cause FOREIGN KEY (cause_of_death) REFERENCES public.lookup_death_causes(cause) ON UPDATE CASCADE;
+
+
+--
+-- TOC entry 5667 (class 2606 OID 35740)
+-- Name: deaths fk_deaths_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.deaths
+    ADD CONSTRAINT fk_deaths_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5668 (class 2606 OID 35735)
+-- Name: deaths fk_deaths_station; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.deaths
+    ADD CONSTRAINT fk_deaths_station FOREIGN KEY (station) REFERENCES public.lookup_stations(station_name) ON UPDATE CASCADE;
+
+
+--
+-- TOC entry 5644 (class 2606 OID 35633)
+-- Name: descriptive fk_descriptive_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.descriptive
+    ADD CONSTRAINT fk_descriptive_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5659 (class 2606 OID 35695)
+-- Name: discharge fk_discharge_reason; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discharge
+    ADD CONSTRAINT fk_discharge_reason FOREIGN KEY (discharge_reason) REFERENCES public.lookup_discharged_reasons(reason) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5660 (class 2606 OID 35700)
+-- Name: discharge fk_discharge_warrant; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discharge
+    ADD CONSTRAINT fk_discharge_warrant FOREIGN KEY (warrant_id, inmate_id) REFERENCES public.warrant(warrant_id, inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5681 (class 2606 OID 35810)
+-- Name: inmateproperty fk_inmateproperty_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inmateproperty
+    ADD CONSTRAINT fk_inmateproperty_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5682 (class 2606 OID 35805)
+-- Name: inmateproperty fk_inmateproperty_station; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inmateproperty
+    ADD CONSTRAINT fk_inmateproperty_station FOREIGN KEY (station) REFERENCES public.lookup_stations(station_name) ON UPDATE CASCADE;
+
+
+--
+-- TOC entry 5636 (class 2606 OID 35568)
+-- Name: lookup_intake_stations fk_intake_station_name; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_intake_stations
+    ADD CONSTRAINT fk_intake_station_name FOREIGN KEY (intake_station_name) REFERENCES public.lookup_stations(station_name) ON UPDATE CASCADE;
+
+
+--
+-- TOC entry 5642 (class 2606 OID 35623)
+-- Name: linkid fk_linkid_first; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.linkid
+    ADD CONSTRAINT fk_linkid_first FOREIGN KEY (first_link) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5643 (class 2606 OID 35628)
+-- Name: linkid fk_linkid_second; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.linkid
+    ADD CONSTRAINT fk_linkid_second FOREIGN KEY (second_link) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5637 (class 2606 OID 35573)
+-- Name: lookup_divisions fk_lookup_divisions_station; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lookup_divisions
+    ADD CONSTRAINT fk_lookup_divisions_station FOREIGN KEY (station_id) REFERENCES public.lookup_stations(station_id) ON UPDATE CASCADE;
+
+
+--
+-- TOC entry 5645 (class 2606 OID 35638)
+-- Name: inmate_distinguishing_marks fk_marks_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inmate_distinguishing_marks
+    ADD CONSTRAINT fk_marks_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5669 (class 2606 OID 35745)
+-- Name: medical_complaints fk_medical_complaints_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.medical_complaints
+    ADD CONSTRAINT fk_medical_complaints_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5670 (class 2606 OID 35750)
+-- Name: medical_diagnosis fk_medical_diagnosis_illness; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.medical_diagnosis
+    ADD CONSTRAINT fk_medical_diagnosis_illness FOREIGN KEY (illness) REFERENCES public.lookup_illnesses(illness) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5671 (class 2606 OID 35755)
+-- Name: medical_diagnosis fk_medical_diagnosis_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.medical_diagnosis
+    ADD CONSTRAINT fk_medical_diagnosis_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5653 (class 2606 OID 35670)
+-- Name: offences fk_offences_lookup; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.offences
+    ADD CONSTRAINT fk_offences_lookup FOREIGN KEY (offence) REFERENCES public.lookup_offences(offence) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5654 (class 2606 OID 35665)
+-- Name: offences fk_offences_warrant; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.offences
+    ADD CONSTRAINT fk_offences_warrant FOREIGN KEY (warrant_id) REFERENCES public.warrant(warrant_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5677 (class 2606 OID 35790)
+-- Name: programs fk_programs_course; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.programs
+    ADD CONSTRAINT fk_programs_course FOREIGN KEY (course) REFERENCES public.lookup_training_programs(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5678 (class 2606 OID 35785)
+-- Name: programs fk_programs_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.programs
+    ADD CONSTRAINT fk_programs_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5661 (class 2606 OID 35705)
+-- Name: remandedcourtdates fk_remandedcourtdates_warrant; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.remandedcourtdates
+    ADD CONSTRAINT fk_remandedcourtdates_warrant FOREIGN KEY (warrant_id) REFERENCES public.warrant(warrant_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5672 (class 2606 OID 35760)
+-- Name: restricted_diets fk_restricted_diets_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.restricted_diets
+    ADD CONSTRAINT fk_restricted_diets_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5655 (class 2606 OID 35675)
+-- Name: secondaryoffence fk_secondaryoffence_lookup; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.secondaryoffence
+    ADD CONSTRAINT fk_secondaryoffence_lookup FOREIGN KEY (secondaryoffences) REFERENCES public.lookup_offences(offence) ON UPDATE CASCADE;
+
+
+--
+-- TOC entry 5656 (class 2606 OID 35680)
+-- Name: secondaryoffence fk_secondaryoffence_warrant; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.secondaryoffence
+    ADD CONSTRAINT fk_secondaryoffence_warrant FOREIGN KEY (warrant_id) REFERENCES public.warrant(warrant_id) ON UPDATE CASCADE;
+
+
+--
+-- TOC entry 5673 (class 2606 OID 35770)
+-- Name: transferstoexternalinstitutions fk_transfers_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transferstoexternalinstitutions
+    ADD CONSTRAINT fk_transfers_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5674 (class 2606 OID 35765)
+-- Name: transferstoexternalinstitutions fk_transfers_institution; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transferstoexternalinstitutions
+    ADD CONSTRAINT fk_transfers_institution FOREIGN KEY (institution) REFERENCES public.lookup_externalinstitutions(institution) ON UPDATE CASCADE;
+
+
+--
+-- TOC entry 5683 (class 2606 OID 36280)
+-- Name: users fk_users_department; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT fk_users_department FOREIGN KEY (department_id) REFERENCES public.departments(id) ON DELETE SET NULL;
+
+
+--
+-- TOC entry 5675 (class 2606 OID 35780)
+-- Name: visits fk_visits_affiliate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.visits
+    ADD CONSTRAINT fk_visits_affiliate FOREIGN KEY (affiliate_id) REFERENCES public.affiliates(affiliates_pk) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5676 (class 2606 OID 35775)
+-- Name: visits fk_visits_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.visits
+    ADD CONSTRAINT fk_visits_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5651 (class 2606 OID 35655)
+-- Name: warrant fk_warrant_court; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.warrant
+    ADD CONSTRAINT fk_warrant_court FOREIGN KEY (court) REFERENCES public.lookup_courts(court_name) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5652 (class 2606 OID 35660)
+-- Name: warrant fk_warrant_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.warrant
+    ADD CONSTRAINT fk_warrant_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE;
+
+
+--
+-- TOC entry 5680 (class 2606 OID 35800)
+-- Name: welfare fk_welfare_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.welfare
+    ADD CONSTRAINT fk_welfare_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5662 (class 2606 OID 35715)
+-- Name: writandnotes fk_writandnotes_document; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.writandnotes
+    ADD CONSTRAINT fk_writandnotes_document FOREIGN KEY (document) REFERENCES public.lookup_courtdocuments(document) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5663 (class 2606 OID 35710)
+-- Name: writandnotes fk_writandnotes_inmate; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.writandnotes
+    ADD CONSTRAINT fk_writandnotes_inmate FOREIGN KEY (inmate_id) REFERENCES public.inmates(inmate_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5664 (class 2606 OID 35720)
+-- Name: writandnotescourtdates fk_writandnotescourtdates_writ; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.writandnotescourtdates
+    ADD CONSTRAINT fk_writandnotescourtdates_writ FOREIGN KEY (writ_id) REFERENCES public.writandnotes(court_order_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5684 (class 2606 OID 36226)
+-- Name: user_roles user_roles_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_roles
+    ADD CONSTRAINT user_roles_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+-- Completed on 2026-12-06 12:59:39
+
+--
+-- PostgreSQL database dump complete
+--
+
+\unrestrict Ath6zUhS3JeQPBPYxHDV09vEAwwsobkgkcAfZPiTmmT6qv40MIJFaBZHTbvKCNE
+
