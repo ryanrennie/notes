@@ -1,1 +1,5 @@
+NOTICE:  table "users" does not exist, skipping
 
+ERROR:  relation "roles" does not exist 
+
+SQL state: 42P01
