@@ -1,6 +1,612 @@
-ERROR:  syntax error at or near "restrict"
-LINE 5: restrict tJHsucznVX5lEI9Boh6yKfWnNJ1ZWPIRnWnQ76CvbhbzFLAbhPi...
-        ^ 
+9
+Search
+Manage Jenkins
+admin
+Status
+Changes
+Console Output
+Git Build Data
+Edit build information
+Thread Dump
+Pause/resume
+Pipeline Steps
+Workspaces
+Previous Build
+Console
+Progress:
+Cancel
+Download
 
-SQL state: 42601
-Character: 36
+Copy
+View as plain text
+Started by user admin
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /var/lib/jenkins/workspace/github-ims-pipeline
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] git
+The recommended git tool is: NONE
+using credential github-creds
+ > git rev-parse --resolve-git-dir /var/lib/jenkins/workspace/github-ims-pipeline/.git # timeout=10
+Fetching changes from the remote Git repository
+ > git config remote.origin.url https://github.com/ryanrennie/ims.git # timeout=10
+Fetching upstream changes from https://github.com/ryanrennie/ims.git
+ > git --version # timeout=10
+ > git --version # 'git version 2.53.0'
+using GIT_ASKPASS to set credentials Github credentials
+ > git fetch --tags --force --progress -- https://github.com/ryanrennie/ims.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+ > git rev-parse refs/remotes/origin/main^{commit} # timeout=10
+Checking out Revision 076c12199692da490cbac8dd1da5553777102429 (refs/remotes/origin/main)
+ > git config core.sparsecheckout # timeout=10
+ > git checkout -f 076c12199692da490cbac8dd1da5553777102429 # timeout=10
+ > git branch -a -v --no-abbrev # timeout=10
+ > git branch -D main # timeout=10
+ > git checkout -b main 076c12199692da490cbac8dd1da5553777102429 # timeout=10
+Commit message: "ui env error vite url"
+ > git rev-list --no-walk f812b557396340d1d2f44dad84f1882025837093 # timeout=10
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Deploy Locally)
+[Pipeline] sh
++ id
+uid=104(jenkins) gid=107(jenkins) groups=107(jenkins),983(docker),1001(imsdeploy)
++ ls -ld /opt/imsapp /opt/imsapp/.env
+drwxr-xr-x 6 jenkins  jenkins   4096 Dec  6 23:12 /opt/imsapp
+-rw-rw---- 1 imsadmin imsdeploy  428 Dec  6 23:02 /opt/imsapp/.env
++ test -r /opt/imsapp/.env
++ echo .env is readable
+.env is readable
+[Pipeline] sh
++ mkdir -p /opt/imsapp
++ rsync -av --delete --exclude .git --exclude *@tmp --exclude ui/node_modules --exclude .env ./ /opt/imsapp/
+sending incremental file list
+deleting ..env.swp
+./
+docker-compose.yml
+ui/
+ui/Dockerfile
+
+sent 36,660 bytes  received 230 bytes  73,780.00 bytes/sec
+total size is 84,834,902  speedup is 2,299.67
++ cd /opt/imsapp
++ docker compose up -d --build --remove-orphans
+time="2026-12-06T23:18:58Z" level=warning msg="The \"VITE_API_URL\" variable is not set. Defaulting to a blank string."
+ Image imsapp-api Building 
+ Image imsapp-ui Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 963B done
+#1 DONE 0.0s
+
+#2 [api internal] load build definition from Dockerfile
+#2 transferring dockerfile: 224B done
+#2 DONE 0.0s
+
+#3 [ui internal] load build definition from Dockerfile
+#3 transferring dockerfile: 336B done
+#3 DONE 0.0s
+
+#4 [api internal] load metadata for docker.io/library/eclipse-temurin:17-jdk-alpine
+#4 ...
+
+#5 [ui internal] load metadata for docker.io/library/node:20-alpine
+#5 DONE 0.9s
+
+#6 [ui internal] load .dockerignore
+#6 transferring context: 52B done
+#6 DONE 0.0s
+
+#7 [ui internal] load build context
+#7 DONE 0.0s
+
+#8 [ui build 1/6] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#8 resolve docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 0.1s done
+#8 DONE 0.1s
+
+#4 [api internal] load metadata for docker.io/library/eclipse-temurin:17-jdk-alpine
+#4 ...
+
+#9 [ui build 2/6] WORKDIR /app
+#9 CACHED
+
+#10 [ui stage-1 3/4] RUN npm install -g serve
+#10 CACHED
+
+#4 [api internal] load metadata for docker.io/library/eclipse-temurin:17-jdk-alpine
+#4 DONE 1.3s
+
+#11 [api internal] load .dockerignore
+#11 transferring context: 2B 0.0s done
+#11 DONE 0.1s
+
+#12 [api internal] load build context
+#12 transferring context: 82B 0.0s done
+#12 DONE 0.0s
+
+#7 [ui internal] load build context
+#7 ...
+
+#13 [api 1/2] FROM docker.io/library/eclipse-temurin:17-jdk-alpine@sha256:c4ca466f9ff25bdb4d28ff87199655c027d37b00226469e61d53f5fa11aae873
+#13 resolve docker.io/library/eclipse-temurin:17-jdk-alpine@sha256:c4ca466f9ff25bdb4d28ff87199655c027d37b00226469e61d53f5fa11aae873 0.3s done
+#13 DONE 0.4s
+
+#14 [api 2/2] COPY ./target/imsapi-0.0.1-SNAPSHOT.jar app.jar
+#14 CACHED
+
+#15 [api] exporting to image
+#15 exporting layers done
+#15 exporting manifest sha256:4257e2f13e193e02f72281c9c368d34ff9132194dc836fe7d40395c1ff3de554 done
+#15 exporting config sha256:3e9cbf9de5cd64c21a4c83490cb8aa10cae47d09ea9205b07717a00d736eb7a2 done
+#15 exporting attestation manifest sha256:74c8ac551cace7408cb4b4ffd70734bb6c8777d9540e64c83f9e82593c5d0aa0 0.0s done
+#15 exporting manifest list sha256:df26f6c10ae288f44bb97504a40aded754fba3c4f3f10c8ef24dda8daa4a1a3d 0.0s done
+#15 naming to docker.io/library/imsapp-api:latest done
+#15 unpacking to docker.io/library/imsapp-api:latest 0.0s done
+#15 DONE 0.2s
+
+#7 [ui internal] load build context
+#7 ...
+
+#16 [api] resolving provenance for metadata file
+#16 DONE 0.0s
+
+#7 [ui internal] load build context
+#7 transferring context: 11.56MB 1.8s done
+#7 DONE 1.8s
+
+#9 [ui build 2/6] WORKDIR /app
+#9 CACHED
+
+#17 [ui build 3/6] COPY package*.json ./
+#17 DONE 1.2s
+
+#18 [ui build 4/6] RUN npm ci
+#18 9.247 npm warn ERESOLVE overriding peer dependency
+#18 9.251 npm warn While resolving: @material-ui/core@4.11.3
+#18 9.251 npm warn Found: @types/react@19.1.9
+#18 9.251 npm warn node_modules/@types/react
+#18 9.251 npm warn   @types/react@"^19.1.9" from the root project
+#18 9.251 npm warn   16 more (@material-ui/types, @mui/icons-material, ...)
+#18 9.251 npm warn
+#18 9.251 npm warn Could not resolve dependency:
+#18 9.251 npm warn peerOptional @types/react@"^16.8.6 || ^17.0.0" from @material-ui/core@4.11.3
+#18 9.251 npm warn node_modules/@material-ui/core
+#18 9.251 npm warn   @material-ui/core@"4.11.3" from chonky@2.3.2
+#18 9.251 npm warn   node_modules/chonky
+#18 9.251 npm warn
+#18 9.251 npm warn Conflicting peer dependency: @types/react@17.0.94
+#18 9.251 npm warn node_modules/@types/react
+#18 9.251 npm warn   peerOptional @types/react@"^16.8.6 || ^17.0.0" from @material-ui/core@4.11.3
+#18 9.251 npm warn   node_modules/@material-ui/core
+#18 9.251 npm warn     @material-ui/core@"4.11.3" from chonky@2.3.2
+#18 9.251 npm warn     node_modules/chonky
+#18 9.320 npm warn ERESOLVE overriding peer dependency
+#18 9.322 npm warn While resolving: @material-ui/core@4.11.3
+#18 9.322 npm warn Found: react@19.1.1
+#18 9.322 npm warn node_modules/react
+#18 9.322 npm warn   react@"^19.1.1" from the root project
+#18 9.322 npm warn   32 more (@emotion/react, @emotion/styled, ...)
+#18 9.322 npm warn
+#18 9.322 npm warn Could not resolve dependency:
+#18 9.322 npm warn peer react@"^16.8.0 || ^17.0.0" from @material-ui/core@4.11.3
+#18 9.322 npm warn node_modules/@material-ui/core
+#18 9.322 npm warn   @material-ui/core@"4.11.3" from chonky@2.3.2
+#18 9.322 npm warn   node_modules/chonky
+#18 9.322 npm warn
+#18 9.322 npm warn Conflicting peer dependency: react@17.0.2
+#18 9.322 npm warn node_modules/react
+#18 9.322 npm warn   peer react@"^16.8.0 || ^17.0.0" from @material-ui/core@4.11.3
+#18 9.322 npm warn   node_modules/@material-ui/core
+#18 9.322 npm warn     @material-ui/core@"4.11.3" from chonky@2.3.2
+#18 9.322 npm warn     node_modules/chonky
+#18 9.363 npm warn ERESOLVE overriding peer dependency
+#18 9.365 npm warn While resolving: @material-ui/core@4.11.3
+#18 9.365 npm warn Found: react-dom@19.1.1
+#18 9.365 npm warn node_modules/react-dom
+#18 9.365 npm warn   react-dom@"^19.1.1" from the root project
+#18 9.365 npm warn   10 more (@mui/material, framer-motion, react-dnd, ...)
+#18 9.365 npm warn
+#18 9.365 npm warn Could not resolve dependency:
+#18 9.365 npm warn peer react-dom@"^16.8.0 || ^17.0.0" from @material-ui/core@4.11.3
+#18 9.365 npm warn node_modules/@material-ui/core
+#18 9.365 npm warn   @material-ui/core@"4.11.3" from chonky@2.3.2
+#18 9.365 npm warn   node_modules/chonky
+#18 9.365 npm warn
+#18 9.365 npm warn Conflicting peer dependency: react-dom@17.0.2
+#18 9.365 npm warn node_modules/react-dom
+#18 9.365 npm warn   peer react-dom@"^16.8.0 || ^17.0.0" from @material-ui/core@4.11.3
+#18 9.365 npm warn   node_modules/@material-ui/core
+#18 9.365 npm warn     @material-ui/core@"4.11.3" from chonky@2.3.2
+#18 9.365 npm warn     node_modules/chonky
+#18 9.446 npm warn ERESOLVE overriding peer dependency
+#18 9.447 npm warn While resolving: @material-ui/styles@4.11.5
+#18 9.447 npm warn Found: @types/react@19.1.9
+#18 9.447 npm warn node_modules/@types/react
+#18 9.447 npm warn   @types/react@"^19.1.9" from the root project
+#18 9.447 npm warn   16 more (@material-ui/types, @mui/icons-material, ...)
+#18 9.447 npm warn
+#18 9.447 npm warn Could not resolve dependency:
+#18 9.447 npm warn peerOptional @types/react@"^16.8.6 || ^17.0.0" from @material-ui/styles@4.11.5
+#18 9.447 npm warn node_modules/@material-ui/styles
+#18 9.447 npm warn   @material-ui/styles@"^4.11.3" from @material-ui/core@4.11.3
+#18 9.447 npm warn   node_modules/@material-ui/core
+#18 9.447 npm warn
+#18 9.447 npm warn Conflicting peer dependency: @types/react@17.0.94
+#18 9.447 npm warn node_modules/@types/react
+#18 9.447 npm warn   peerOptional @types/react@"^16.8.6 || ^17.0.0" from @material-ui/styles@4.11.5
+#18 9.447 npm warn   node_modules/@material-ui/styles
+#18 9.447 npm warn     @material-ui/styles@"^4.11.3" from @material-ui/core@4.11.3
+#18 9.447 npm warn     node_modules/@material-ui/core
+#18 9.529 npm warn ERESOLVE overriding peer dependency
+#18 9.532 npm warn While resolving: @material-ui/styles@4.11.5
+#18 9.532 npm warn Found: react@19.1.1
+#18 9.532 npm warn node_modules/react
+#18 9.532 npm warn   react@"^19.1.1" from the root project
+#18 9.532 npm warn   32 more (@emotion/react, @emotion/styled, ...)
+#18 9.532 npm warn
+#18 9.532 npm warn Could not resolve dependency:
+#18 9.532 npm warn peer react@"^16.8.0 || ^17.0.0" from @material-ui/styles@4.11.5
+#18 9.532 npm warn node_modules/@material-ui/styles
+#18 9.532 npm warn   @material-ui/styles@"^4.11.3" from @material-ui/core@4.11.3
+#18 9.532 npm warn   node_modules/@material-ui/core
+#18 9.532 npm warn
+#18 9.532 npm warn Conflicting peer dependency: react@17.0.2
+#18 9.532 npm warn node_modules/react
+#18 9.532 npm warn   peer react@"^16.8.0 || ^17.0.0" from @material-ui/styles@4.11.5
+#18 9.532 npm warn   node_modules/@material-ui/styles
+#18 9.532 npm warn     @material-ui/styles@"^4.11.3" from @material-ui/core@4.11.3
+#18 9.532 npm warn     node_modules/@material-ui/core
+#18 9.551 npm warn ERESOLVE overriding peer dependency
+#18 9.553 npm warn While resolving: @material-ui/styles@4.11.5
+#18 9.553 npm warn Found: react-dom@19.1.1
+#18 9.553 npm warn node_modules/react-dom
+#18 9.553 npm warn   react-dom@"^19.1.1" from the root project
+#18 9.553 npm warn   10 more (@mui/material, framer-motion, react-dnd, ...)
+#18 9.553 npm warn
+#18 9.553 npm warn Could not resolve dependency:
+#18 9.553 npm warn peer react-dom@"^16.8.0 || ^17.0.0" from @material-ui/styles@4.11.5
+#18 9.553 npm warn node_modules/@material-ui/styles
+#18 9.553 npm warn   @material-ui/styles@"^4.11.3" from @material-ui/core@4.11.3
+#18 9.553 npm warn   node_modules/@material-ui/core
+#18 9.553 npm warn
+#18 9.553 npm warn Conflicting peer dependency: react-dom@17.0.2
+#18 9.553 npm warn node_modules/react-dom
+#18 9.553 npm warn   peer react-dom@"^16.8.0 || ^17.0.0" from @material-ui/styles@4.11.5
+#18 9.553 npm warn   node_modules/@material-ui/styles
+#18 9.553 npm warn     @material-ui/styles@"^4.11.3" from @material-ui/core@4.11.3
+#18 9.553 npm warn     node_modules/@material-ui/core
+#18 9.577 npm warn ERESOLVE overriding peer dependency
+#18 9.577 npm warn While resolving: @material-ui/system@4.12.2
+#18 9.577 npm warn Found: @types/react@19.1.9
+#18 9.577 npm warn node_modules/@types/react
+#18 9.577 npm warn   @types/react@"^19.1.9" from the root project
+#18 9.577 npm warn   16 more (@material-ui/types, @mui/icons-material, ...)
+#18 9.577 npm warn
+#18 9.577 npm warn Could not resolve dependency:
+#18 9.577 npm warn peerOptional @types/react@"^16.8.6 || ^17.0.0" from @material-ui/system@4.12.2
+#18 9.577 npm warn node_modules/@material-ui/system
+#18 9.577 npm warn   @material-ui/system@"^4.11.3" from @material-ui/core@4.11.3
+#18 9.577 npm warn   node_modules/@material-ui/core
+#18 9.577 npm warn
+#18 9.577 npm warn Conflicting peer dependency: @types/react@17.0.94
+#18 9.577 npm warn node_modules/@types/react
+#18 9.577 npm warn   peerOptional @types/react@"^16.8.6 || ^17.0.0" from @material-ui/system@4.12.2
+#18 9.577 npm warn   node_modules/@material-ui/system
+#18 9.577 npm warn     @material-ui/system@"^4.11.3" from @material-ui/core@4.11.3
+#18 9.577 npm warn     node_modules/@material-ui/core
+#18 9.620 npm warn ERESOLVE overriding peer dependency
+#18 9.623 npm warn While resolving: @material-ui/system@4.12.2
+#18 9.623 npm warn Found: react@19.1.1
+#18 9.623 npm warn node_modules/react
+#18 9.623 npm warn   react@"^19.1.1" from the root project
+#18 9.623 npm warn   32 more (@emotion/react, @emotion/styled, ...)
+#18 9.623 npm warn
+#18 9.623 npm warn Could not resolve dependency:
+#18 9.623 npm warn peer react@"^16.8.0 || ^17.0.0" from @material-ui/system@4.12.2
+#18 9.623 npm warn node_modules/@material-ui/system
+#18 9.623 npm warn   @material-ui/system@"^4.11.3" from @material-ui/core@4.11.3
+#18 9.623 npm warn   node_modules/@material-ui/core
+#18 9.623 npm warn
+#18 9.623 npm warn Conflicting peer dependency: react@17.0.2
+#18 9.623 npm warn node_modules/react
+#18 9.623 npm warn   peer react@"^16.8.0 || ^17.0.0" from @material-ui/system@4.12.2
+#18 9.623 npm warn   node_modules/@material-ui/system
+#18 9.623 npm warn     @material-ui/system@"^4.11.3" from @material-ui/core@4.11.3
+#18 9.623 npm warn     node_modules/@material-ui/core
+#18 9.642 npm warn ERESOLVE overriding peer dependency
+#18 9.643 npm warn While resolving: @material-ui/system@4.12.2
+#18 9.643 npm warn Found: react-dom@19.1.1
+#18 9.643 npm warn node_modules/react-dom
+#18 9.643 npm warn   react-dom@"^19.1.1" from the root project
+#18 9.643 npm warn   10 more (@mui/material, framer-motion, react-dnd, ...)
+#18 9.643 npm warn
+#18 9.643 npm warn Could not resolve dependency:
+#18 9.643 npm warn peer react-dom@"^16.8.0 || ^17.0.0" from @material-ui/system@4.12.2
+#18 9.643 npm warn node_modules/@material-ui/system
+#18 9.643 npm warn   @material-ui/system@"^4.11.3" from @material-ui/core@4.11.3
+#18 9.643 npm warn   node_modules/@material-ui/core
+#18 9.643 npm warn
+#18 9.643 npm warn Conflicting peer dependency: react-dom@17.0.2
+#18 9.643 npm warn node_modules/react-dom
+#18 9.643 npm warn   peer react-dom@"^16.8.0 || ^17.0.0" from @material-ui/system@4.12.2
+#18 9.643 npm warn   node_modules/@material-ui/system
+#18 9.643 npm warn     @material-ui/system@"^4.11.3" from @material-ui/core@4.11.3
+#18 9.643 npm warn     node_modules/@material-ui/core
+#18 9.671 npm warn ERESOLVE overriding peer dependency
+#18 9.672 npm warn While resolving: @material-ui/utils@4.11.3
+#18 9.672 npm warn Found: react@19.1.1
+#18 9.672 npm warn node_modules/react
+#18 9.672 npm warn   react@"^19.1.1" from the root project
+#18 9.672 npm warn   32 more (@emotion/react, @emotion/styled, ...)
+#18 9.672 npm warn
+#18 9.672 npm warn Could not resolve dependency:
+#18 9.672 npm warn peer react@"^16.8.0 || ^17.0.0" from @material-ui/utils@4.11.3
+#18 9.672 npm warn node_modules/@material-ui/utils
+#18 9.672 npm warn   @material-ui/utils@"^4.11.2" from @material-ui/core@4.11.3
+#18 9.672 npm warn   node_modules/@material-ui/core
+#18 9.672 npm warn   2 more (@material-ui/styles, @material-ui/system)
+#18 9.672 npm warn
+#18 9.672 npm warn Conflicting peer dependency: react@17.0.2
+#18 9.672 npm warn node_modules/react
+#18 9.672 npm warn   peer react@"^16.8.0 || ^17.0.0" from @material-ui/utils@4.11.3
+#18 9.672 npm warn   node_modules/@material-ui/utils
+#18 9.672 npm warn     @material-ui/utils@"^4.11.2" from @material-ui/core@4.11.3
+#18 9.672 npm warn     node_modules/@material-ui/core
+#18 9.672 npm warn     2 more (@material-ui/styles, @material-ui/system)
+#18 9.693 npm warn ERESOLVE overriding peer dependency
+#18 9.695 npm warn While resolving: @material-ui/utils@4.11.3
+#18 9.695 npm warn Found: react-dom@19.1.1
+#18 9.695 npm warn node_modules/react-dom
+#18 9.695 npm warn   react-dom@"^19.1.1" from the root project
+#18 9.695 npm warn   10 more (@mui/material, framer-motion, react-dnd, ...)
+#18 9.695 npm warn
+#18 9.695 npm warn Could not resolve dependency:
+#18 9.695 npm warn peer react-dom@"^16.8.0 || ^17.0.0" from @material-ui/utils@4.11.3
+#18 9.695 npm warn node_modules/@material-ui/utils
+#18 9.695 npm warn   @material-ui/utils@"^4.11.2" from @material-ui/core@4.11.3
+#18 9.695 npm warn   node_modules/@material-ui/core
+#18 9.695 npm warn   2 more (@material-ui/styles, @material-ui/system)
+#18 9.695 npm warn
+#18 9.695 npm warn Conflicting peer dependency: react-dom@17.0.2
+#18 9.695 npm warn node_modules/react-dom
+#18 9.695 npm warn   peer react-dom@"^16.8.0 || ^17.0.0" from @material-ui/utils@4.11.3
+#18 9.695 npm warn   node_modules/@material-ui/utils
+#18 9.695 npm warn     @material-ui/utils@"^4.11.2" from @material-ui/core@4.11.3
+#18 9.695 npm warn     node_modules/@material-ui/core
+#18 9.695 npm warn     2 more (@material-ui/styles, @material-ui/system)
+#18 10.25 npm warn ERESOLVE overriding peer dependency
+#18 10.25 npm warn While resolving: @reduxjs/toolkit@1.9.7
+#18 10.25 npm warn Found: react@19.1.1
+#18 10.25 npm warn node_modules/react
+#18 10.25 npm warn   react@"^19.1.1" from the root project
+#18 10.25 npm warn   32 more (@emotion/react, @emotion/styled, ...)
+#18 10.25 npm warn
+#18 10.25 npm warn Could not resolve dependency:
+#18 10.25 npm warn peerOptional react@"^16.9.0 || ^17.0.0 || ^18" from @reduxjs/toolkit@1.9.7
+#18 10.25 npm warn node_modules/@reduxjs/toolkit
+#18 10.25 npm warn   @reduxjs/toolkit@"^1.5.0" from chonky@2.3.2
+#18 10.25 npm warn   node_modules/chonky
+#18 10.25 npm warn
+#18 10.25 npm warn Conflicting peer dependency: react@18.3.1
+#18 10.25 npm warn node_modules/react
+#18 10.25 npm warn   peerOptional react@"^16.9.0 || ^17.0.0 || ^18" from @reduxjs/toolkit@1.9.7
+#18 10.25 npm warn   node_modules/@reduxjs/toolkit
+#18 10.25 npm warn     @reduxjs/toolkit@"^1.5.0" from chonky@2.3.2
+#18 10.25 npm warn     node_modules/chonky
+#18 10.73 npm warn ERESOLVE overriding peer dependency
+#18 10.73 npm warn While resolving: react-intl@5.25.1
+#18 10.73 npm warn Found: react@19.1.1
+#18 10.73 npm warn node_modules/react
+#18 10.73 npm warn   react@"^19.1.1" from the root project
+#18 10.73 npm warn   32 more (@emotion/react, @emotion/styled, ...)
+#18 10.73 npm warn
+#18 10.73 npm warn Could not resolve dependency:
+#18 10.73 npm warn peer react@"^16.3.0 || 17 || 18" from react-intl@5.25.1
+#18 10.73 npm warn node_modules/react-intl
+#18 10.73 npm warn   react-intl@"^5.13.2" from chonky@2.3.2
+#18 10.73 npm warn   node_modules/chonky
+#18 10.73 npm warn
+#18 10.73 npm warn Conflicting peer dependency: react@18.3.1
+#18 10.73 npm warn node_modules/react
+#18 10.73 npm warn   peer react@"^16.3.0 || 17 || 18" from react-intl@5.25.1
+#18 10.73 npm warn   node_modules/react-intl
+#18 10.73 npm warn     react-intl@"^5.13.2" from chonky@2.3.2
+#18 10.73 npm warn     node_modules/chonky
+#18 11.53 npm warn ERESOLVE overriding peer dependency
+#18 11.53 npm warn While resolving: react-redux@7.2.9
+#18 11.53 npm warn Found: react@19.1.1
+#18 11.53 npm warn node_modules/react
+#18 11.53 npm warn   react@"^19.1.1" from the root project
+#18 11.53 npm warn   32 more (@emotion/react, @emotion/styled, ...)
+#18 11.53 npm warn
+#18 11.53 npm warn Could not resolve dependency:
+#18 11.53 npm warn peer react@"^16.8.3 || ^17 || ^18" from react-redux@7.2.9
+#18 11.53 npm warn node_modules/react-redux
+#18 11.53 npm warn   peerOptional react-redux@"^7.2.1 || ^8.0.2" from @reduxjs/toolkit@1.9.7
+#18 11.53 npm warn   node_modules/@reduxjs/toolkit
+#18 11.53 npm warn   1 more (chonky)
+#18 11.53 npm warn
+#18 11.53 npm warn Conflicting peer dependency: react@18.3.1
+#18 11.53 npm warn node_modules/react
+#18 11.53 npm warn   peer react@"^16.8.3 || ^17 || ^18" from react-redux@7.2.9
+#18 11.53 npm warn   node_modules/react-redux
+#18 11.53 npm warn     peerOptional react-redux@"^7.2.1 || ^8.0.2" from @reduxjs/toolkit@1.9.7
+#18 11.53 npm warn     node_modules/@reduxjs/toolkit
+#18 11.53 npm warn     1 more (chonky)
+#18 31.58 npm warn deprecated w3c-hr-time@1.0.2: Use your platform's native performance.now() and performance.timeOrigin.
+#18 35.15 npm warn deprecated stable@0.1.8: Modern JS already guarantees Array#sort() is a stable sort, so this library is deprecated. See the compatibility table on MDN: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort#browser_compatibility
+#18 35.50 npm warn deprecated workbox-cacheable-response@6.6.0: workbox-background-sync@6.6.0
+#18 35.53 npm warn deprecated sourcemap-codec@1.4.8: Please use @jridgewell/sourcemap-codec instead
+#18 36.26 npm warn deprecated rollup-plugin-terser@7.0.2: This package has been deprecated and is no longer maintained. Please use @rollup/plugin-terser
+#18 37.06 npm warn deprecated workbox-google-analytics@6.6.0: It is not compatible with newer versions of GA starting with v4, as long as you are using GAv3 it should be ok, but the package is not longer being maintained
+#18 37.31 npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
+#18 39.21 npm warn deprecated q@1.5.1: You or someone you depend on is using Q, the JavaScript Promise library that gave JavaScript developers strong feelings about promises. They can almost certainly migrate to the native JavaScript promise now. Thank you literally everyone for joining me in this bet against the odds. Be excellent to each other.
+#18 39.21 npm warn deprecated
+#18 39.21 npm warn deprecated (For a CapTP with native promises, see @endo/eventual-send and @endo/captp)
+#18 44.20 npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
+#18 47.50 npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+#18 49.11 npm warn deprecated glob@7.2.3: Glob versions prior to v9 are no longer supported
+#18 54.88 npm warn deprecated domexception@2.0.1: Use your platform's native DOMException instead
+#18 56.14 npm warn deprecated fstream@1.0.12: This package is no longer supported.
+#18 58.73 npm warn deprecated abab@2.0.6: Use your platform's native atob() and btoa() methods instead
+#18 59.19 npm warn deprecated svgo@1.3.2: This SVGO version is no longer supported. Upgrade to v2.x.x.
+#18 65.61 npm warn deprecated @fortawesome/react-fontawesome@0.1.19: v0.1x is no longer supported. Please update to v3.1.1 or greater.
+#18 65.62 npm warn deprecated @humanwhocodes/object-schema@2.0.3: Use @eslint/object-schema instead
+#18 65.78 npm warn deprecated @humanwhocodes/config-array@0.13.0: Use @eslint/config-array instead
+#18 71.34 npm warn deprecated @babel/plugin-proposal-private-methods@7.18.6: This proposal has been merged to the ECMAScript standard and thus this plugin is no longer maintained. Please use @babel/plugin-transform-private-methods instead.
+#18 71.34 npm warn deprecated @babel/plugin-proposal-numeric-separator@7.18.6: This proposal has been merged to the ECMAScript standard and thus this plugin is no longer maintained. Please use @babel/plugin-transform-numeric-separator instead.
+#18 71.35 npm warn deprecated @babel/plugin-proposal-optional-chaining@7.21.0: This proposal has been merged to the ECMAScript standard and thus this plugin is no longer maintained. Please use @babel/plugin-transform-optional-chaining instead.
+#18 71.35 npm warn deprecated @babel/plugin-proposal-nullish-coalescing-operator@7.18.6: This proposal has been merged to the ECMAScript standard and thus this plugin is no longer maintained. Please use @babel/plugin-transform-nullish-coalescing-operator instead.
+#18 71.61 npm warn deprecated @babel/plugin-proposal-class-properties@7.18.6: This proposal has been merged to the ECMAScript standard and thus this plugin is no longer maintained. Please use @babel/plugin-transform-class-properties instead.
+#18 78.37 npm warn deprecated rimraf@2.7.1: Rimraf versions prior to v4 are no longer supported
+#18 79.61 npm warn deprecated @babel/plugin-proposal-private-property-in-object@7.21.11: This proposal has been merged to the ECMAScript standard and thus this plugin is no longer maintained. Please use @babel/plugin-transform-private-property-in-object instead.
+#18 79.84 npm warn deprecated source-map@0.8.0-beta.0: The work that was done in this beta branch won't be included in future versions
+#18 93.24 npm warn deprecated @material-ui/styles@4.11.5: Material UI v4 doesn't receive active development since September 2021. See the guide https://mui.com/material-ui/migration/migration-v4/ to upgrade to v5.
+#18 109.7 npm warn deprecated eslint@8.57.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+#18 141.5 npm warn deprecated @material-ui/core@4.11.3: Material UI v4 doesn't receive active development since September 2021. See the guide https://mui.com/material-ui/migration/migration-v4/ to upgrade to v5.
+#18 347.6 
+#18 347.6 added 1610 packages, and audited 1611 packages in 6m
+#18 347.6 
+#18 347.6 300 packages are looking for funding
+#18 347.6   run `npm fund` for details
+#18 349.4 
+#18 349.4 102 vulnerabilities (6 low, 49 moderate, 43 high, 4 critical)
+#18 349.4 
+#18 349.4 To address issues that do not require attention, run:
+#18 349.4   npm audit fix
+#18 349.4 
+#18 349.4 To address all issues possible (including breaking changes), run:
+#18 349.4   npm audit fix --force
+#18 349.4 
+#18 349.4 Some issues need review, and may require choosing
+#18 349.4 a different dependency.
+#18 349.4 
+#18 349.4 Run `npm audit` for details.
+#18 349.4 npm notice
+#18 349.4 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#18 349.4 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#18 349.4 npm notice To update run: npm install -g npm@12.2.3
+#18 349.4 npm notice
+#18 DONE 360.5s
+
+#19 [ui build 5/6] COPY . .
+#19 DONE 4.6s
+
+#20 [ui build 6/6] RUN npm run build
+#20 2.118 
+#20 2.118 > ims@0.1.0 build
+#20 2.118 > cross-env DISABLE_ESLINT_PLUGIN=true react-scripts build
+#20 2.118 
+#20 7.732 Creating an optimized production build...
+#20 8.308 Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
+#20 8.308   npx update-browserslist-db@latest
+#20 8.308   Why you should do it regularly: https://github.com/browserslist/update-db#readme
+#20 487.9 Compiled successfully.
+#20 487.9 
+#20 487.9 File sizes after gzip:
+#20 487.9 
+#20 488.2   293.65 kB (-21 B)  build/static/js/main.6ac3819f.js
+#20 488.2   156.18 kB          build/static/js/231.d456bf46.chunk.js
+#20 488.2   10.9 kB            build/static/js/858.b0bee6d1.chunk.js
+#20 488.2   9.85 kB            build/static/js/658.7dc31734.chunk.js
+#20 488.2   6.04 kB (-24 B)    build/static/js/513.1f9fe1a9.chunk.js
+#20 488.2   5.92 kB (-23 B)    build/static/js/0.3ac3671b.chunk.js
+#20 488.2   5.83 kB            build/static/js/151.26bd9345.chunk.js
+#20 488.2   5.81 kB            build/static/js/628.cce5fef0.chunk.js
+#20 488.2   5.65 kB            build/static/js/775.982ad531.chunk.js
+#20 488.2   5.36 kB (-21 B)    build/static/js/874.2e0754f0.chunk.js
+#20 488.2   5.1 kB (-24 B)     build/static/js/196.04aaa385.chunk.js
+#20 488.2   5.03 kB (-20 B)    build/static/js/467.871021e0.chunk.js
+#20 488.2   4.93 kB (-23 B)    build/static/js/568.f6cdbc6a.chunk.js
+#20 488.2   4.71 kB (-21 B)    build/static/js/397.3d6ebf52.chunk.js
+#20 488.2   4.65 kB (-22 B)    build/static/js/167.6a8ed5fd.chunk.js
+#20 488.2   4.65 kB (-23 B)    build/static/js/824.6889c74c.chunk.js
+#20 488.2   4.61 kB            build/static/js/206.2e4ca538.chunk.js
+#20 488.2   4.47 kB (-21 B)    build/static/js/878.42a3f608.chunk.js
+#20 488.2   4.22 kB (-21 B)    build/static/js/598.d6304961.chunk.js
+#20 488.2   3.8 kB (-25 B)     build/static/js/518.55f506ba.chunk.js
+#20 488.2   2.94 kB            build/static/css/167.24eae74d.chunk.css
+#20 488.2   2.94 kB            build/static/css/196.24eae74d.chunk.css
+#20 488.2   2.94 kB            build/static/css/397.24eae74d.chunk.css
+#20 488.2   2.94 kB            build/static/css/467.24eae74d.chunk.css
+#20 488.2   2.94 kB            build/static/css/513.24eae74d.chunk.css
+#20 488.2   2.94 kB            build/static/css/568.24eae74d.chunk.css
+#20 488.2   2.94 kB            build/static/css/598.24eae74d.chunk.css
+#20 488.2   2.94 kB            build/static/css/824.24eae74d.chunk.css
+#20 488.2   2.94 kB            build/static/css/874.24eae74d.chunk.css
+#20 488.2   2.94 kB            build/static/css/878.24eae74d.chunk.css
+#20 488.2   2.94 kB            build/static/css/26.24eae74d.chunk.css
+#20 488.2   2.94 kB            build/static/css/53.24eae74d.chunk.css
+#20 488.2   2.94 kB            build/static/css/0.24eae74d.chunk.css
+#20 488.2   2.75 kB            build/static/js/766.34464eae.chunk.js
+#20 488.2   2.53 kB (-22 B)    build/static/js/271.87951e78.chunk.js
+#20 488.2   2.43 kB (-20 B)    build/static/js/505.98a46e17.chunk.js
+#20 488.2   2.41 kB            build/static/js/303.84781752.chunk.js
+#20 488.2   2.38 kB            build/static/js/305.1b09ea65.chunk.js
+#20 488.2   2.18 kB            build/static/js/991.36223be8.chunk.js
+#20 488.2   1.85 kB            build/static/js/26.8eed1ebe.chunk.js
+#20 488.2   1.81 kB            build/static/js/603.ca06a78f.chunk.js
+#20 488.2   1.77 kB            build/static/js/53.b12f8b1a.chunk.js
+#20 488.2   1.73 kB            build/static/js/154.d85bd56e.chunk.js
+#20 488.2   1.54 kB            build/static/js/806.cc4c4d79.chunk.js
+#20 488.2   1.47 kB            build/static/js/417.9eca8315.chunk.js
+#20 488.2   1.39 kB            build/static/js/221.923caa9f.chunk.js
+#20 488.2   1.35 kB            build/static/js/78.26bd8594.chunk.js
+#20 488.2   1.29 kB            build/static/js/384.4aeeead0.chunk.js
+#20 488.2   1.16 kB            build/static/js/589.de03c8d6.chunk.js
+#20 488.2   1.11 kB            build/static/js/446.93cad423.chunk.js
+#20 488.2   1.05 kB            build/static/js/815.8b4d3423.chunk.js
+#20 488.2   1.03 kB            build/static/js/826.39a631c6.chunk.js
+#20 488.2   1 kB               build/static/js/516.efefa09e.chunk.js
+#20 488.2   993 B              build/static/js/32.a854e96c.chunk.js
+#20 488.2   881 B              build/static/js/240.332a63d0.chunk.js
+#20 488.2   507 B              build/static/js/519.5832a12a.chunk.js
+#20 488.2   377 B              build/static/js/821.5f6a5013.chunk.js
+#20 488.2   20 B               build/static/css/main.31d6cfe0.css
+#20 488.2 
+#20 488.2 The project was built assuming it is hosted at /.
+#20 488.2 You can control this with the homepage field in your package.json.
+#20 488.2 
+#20 488.2 The build folder is ready to be deployed.
+#20 488.2 You may serve it with a static server:
+#20 488.2 
+#20 488.2   npm install -g serve
+#20 488.2   serve -s build
+#20 488.2 
+#20 488.2 Find out more about deployment here:
+#20 488.2 
+#20 488.2   https://cra.link/deployment
+#20 488.2 
+#20 DONE 490.3s
+
+#21 [ui stage-1 4/4] COPY --from=build /app/dist ./dist
+#21 ERROR: failed to calculate checksum of ref jkm6jswgyh35resu8zx5zxoy6::uhir6ksf8fvt11j8ramquuojv: "/app/dist": not found
+------
+ > [ui stage-1 4/4] COPY --from=build /app/dist ./dist:
+------
+Dockerfile:13
+
+--------------------
+
+  11 |     WORKDIR /app
+
+  12 |     RUN npm install -g serve
+
+  13 | >>> COPY --from=build /app/dist ./dist
+
+  14 |     EXPOSE 3000
+
+  15 |     CMD ["serve", "-s", "dist", "-l", "3000"]
+
+--------------------
+
+target ui: failed to solve: failed to compute cache key: failed to calculate checksum of ref jkm6jswgyh35resu8zx5zxoy6::uhir6ksf8fvt11j8ramquuojv: "/app/dist": not found
+
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+ERROR: script returned exit code 1
+Finished: FAILURE
