@@ -1,5 +1,6 @@
-NOTICE:  table "users" does not exist, skipping
+ERROR:  syntax error at or near "\"
+LINE 5: \restrict Ath6zUhS3JeQPBPYxHDV09vEAwwsobkgkcAfZPiTmmT6qv40MI...
+        ^ 
 
-ERROR:  relation "roles" does not exist 
-
-SQL state: 42P01
+SQL state: 42601
+Character: 36
