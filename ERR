@@ -1,36 +1,4 @@
-[1/8] Connecting and checking
-MySQL password for root:
-PostgreSQL password for ims_app:
-   connecting to MySQL inmatemanagement on localhost:3306 as root ...
-
-ERROR: (1045, "Access denied for user 'root'@'localhost' (using password: YES)")
-Traceback (most recent call last):
-  File "C:\Users\imsadmin\Downloads\migrate_from_mysql_to_postgres-main (1)\migrate_from_mysql_to_postgres-main\migrate_mysql_to_postgres.py", line 395, in main
-    code = run(args)
-  File "C:\Users\imsadmin\Downloads\migrate_from_mysql_to_postgres-main (1)\migrate_from_mysql_to_postgres-main\migrate_mysql_to_postgres.py", line 450, in run
-    my, pg = connect(args)
-             ~~~~~~~^^^^^^
-  File "C:\Users\imsadmin\Downloads\migrate_from_mysql_to_postgres-main (1)\migrate_from_mysql_to_postgres-main\migrate_mysql_to_postgres.py", line 103, in connect
-    my = pymysql.connect(host=args.mysql_host, port=args.mysql_port, user=args.mysql_user, password=my_pw,
-                         database=args.mysql_db, charset='utf8mb4')
-  File "C:\Users\imsadmin\Downloads\migrate_from_mysql_to_postgres-main (1)\migrate_from_mysql_to_postgres-main\embedded python\packages\common\pymysql\connections.py", line 378, in __init__
-    self.connect()
-    ~~~~~~~~~~~~^^
-  File "C:\Users\imsadmin\Downloads\migrate_from_mysql_to_postgres-main (1)\migrate_from_mysql_to_postgres-main\embedded python\packages\common\pymysql\connections.py", line 712, in connect
-    self._request_authentication()
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
-  File "C:\Users\imsadmin\Downloads\migrate_from_mysql_to_postgres-main (1)\migrate_from_mysql_to_postgres-main\embedded python\packages\common\pymysql\connections.py", line 1020, in _request_authentication
-    auth_packet = self._read_packet()
-  File "C:\Users\imsadmin\Downloads\migrate_from_mysql_to_postgres-main (1)\migrate_from_mysql_to_postgres-main\embedded python\packages\common\pymysql\connections.py", line 820, in _read_packet
-    packet.raise_for_error()
-    ~~~~~~~~~~~~~~~~~~~~~~^^
-  File "C:\Users\imsadmin\Downloads\migrate_from_mysql_to_postgres-main (1)\migrate_from_mysql_to_postgres-main\embedded python\packages\common\pymysql\protocol.py", line 219, in raise_for_error
-    err.raise_mysql_exception(self._data)
-    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
-  File "C:\Users\imsadmin\Downloads\migrate_from_mysql_to_postgres-main (1)\migrate_from_mysql_to_postgres-main\embedded python\packages\common\pymysql\err.py", line 154, in raise_mysql_exception
-    raise errorclass(errno, errval, sqlstate=sqlstate)
-pymysql.err.OperationalError: (1045, "Access denied for user 'root'@'localhost' (using password: YES)")
-
-MySQL was not changed. If tables were already created in PostgreSQL, clear the database with "Clear database.bat" before running again.
-
-Press Enter to close this window...
+Checking the data rules in ims_rules.sql (fixing what can be fixed)
+      BROKEN   bail-dates-not-in-future: 2 left after the fix (no bail is dated after today (typing errors in the old system: 2062 for 2026...); needs a person)
+RESULT: structure 1497 present, 0 created, 0 could not be created
+        rules     8 kept, 0 fixed, 1 broken
