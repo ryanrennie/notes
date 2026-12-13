@@ -1,4 +1,13 @@
-Checking the data rules in ims_rules.sql (fixing what can be fixed)
-      BROKEN   bail-dates-not-in-future: 2 left after the fix (no bail is dated after today (typing errors in the old system: 2062 for 2026...); needs a person)
-RESULT: structure 1497 present, 0 created, 0 could not be created
-        rules     8 kept, 0 fixed, 1 broken
+1. Give the API's user access to every table and ID sequence:                                                                          │                                                                                         
+  GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ims_user;                                                       │                                                                                         
+  GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO ims_user;                                                             │                                                                                         
+  2. Create the superadmin, the same way the API does. Password M@nager11*; the long code is its bcrypt hash from DataInitializer.java:  │                                                                                         
+  INSERT INTO users (username, password, first_name, last_name, role_permissions, department_id, rank,                                   │                                                                                         
+                     account_status, super_admin, must_change_password)                                                                  │                                                                                         
+  SELECT 'superadmin', '$2a$10$WC2VDmu1cd5jhQp/uRFJIO8pXTtJ.s1vkty8jhsPD5tMOFkqk.Q5a', 'Super', 'Administrator',                         │                                No changes this session                                  
+         'rwx', (SELECT id FROM departments WHERE code = 'SENIOR'), 'Super Administrator', 'active', TRUE, FALSE                         │                                                                                         
+  WHERE NOT EXISTS (SELECT 1 FROM users WHERE super_admin OR username = 'superadmin');                                                   │                                                                                         
+  If this fails with "duplicate key", run Check structure.bat option 2 first. It moves the ID sequences forward. Then run the insert     │                                                                                         
+  again.                                                                                                                                 │                                                                                         
+                                                                                                                                         │                                                                                         
+  3. Restart the API with docker restart ims-api, and sign in as superadmin.
