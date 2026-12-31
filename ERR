@@ -1,4 +1,3 @@
-Started by user admin
 [Pipeline] Start of Pipeline
 [Pipeline] node
 Running on Jenkins in C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB
@@ -19,44 +18,295 @@ Fetching upstream changes from https://github.com/ryanrennie/salesynconline.git
 using GIT_ASKPASS to set credentials 
  > git.exe fetch --tags --force --progress -- https://github.com/ryanrennie/salesynconline.git +refs/heads/*:refs/remotes/origin/* # timeout=10
  > git.exe rev-parse "refs/remotes/origin/main^{commit}" # timeout=10
-Checking out Revision 7232b57d0725051f81eda76592c50e599acd0628 (refs/remotes/origin/main)
+Checking out Revision 7425ad707fd983e641582cbdbcbda8d128274d17 (refs/remotes/origin/main)
  > git.exe config core.sparsecheckout # timeout=10
- > git.exe checkout -f 7232b57d0725051f81eda76592c50e599acd0628 # timeout=10
+ > git.exe checkout -f 7425ad707fd983e641582cbdbcbda8d128274d17 # timeout=10
  > git.exe branch -a -v --no-abbrev # timeout=10
  > git.exe branch -D main # timeout=10
- > git.exe checkout -b main 7232b57d0725051f81eda76592c50e599acd0628 # timeout=10
-Commit message: "Deploy the print service from the Jenkins pipeline"
- > git.exe rev-list --no-walk 7232b57d0725051f81eda76592c50e599acd0628 # timeout=10
+ > git.exe checkout -b main 7425ad707fd983e641582cbdbcbda8d128274d17 # timeout=10
+Commit message: "Read the web app settings from C:\SaleSyncPos\ui.env in the pipeline"
+First time build. Skipping changelog.
 [Pipeline] }
 [Pipeline] // stage
 [Pipeline] stage
 [Pipeline] { (Build web app)
-[Pipeline] withCredentials
-[Pipeline] // withCredentials
+[Pipeline] bat
+
+C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB>copy /Y "C:\SaleSyncPos\ui.env" ui\.env 
+        1 file(s) copied.
+[Pipeline] dir
+Running in C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\ui
+[Pipeline] {
+[Pipeline] bat
+
+C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\ui>npm ci --no-audit --no-fund 
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@supabase/auth-js@2.120.1',
+npm warn EBADENGINE   required: { node: '>=22.0.0' },
+npm warn EBADENGINE   current: { node: 'v20.17.0', npm: '10.8.2' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@supabase/functions-js@2.120.1',
+npm warn EBADENGINE   required: { node: '>=22.0.0' },
+npm warn EBADENGINE   current: { node: 'v20.17.0', npm: '10.8.2' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@supabase/postgrest-js@2.120.1',
+npm warn EBADENGINE   required: { node: '>=22.0.0' },
+npm warn EBADENGINE   current: { node: 'v20.17.0', npm: '10.8.2' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@supabase/realtime-js@2.120.1',
+npm warn EBADENGINE   required: { node: '>=22.0.0' },
+npm warn EBADENGINE   current: { node: 'v20.17.0', npm: '10.8.2' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@supabase/storage-js@2.120.1',
+npm warn EBADENGINE   required: { node: '>=22.0.0' },
+npm warn EBADENGINE   current: { node: 'v20.17.0', npm: '10.8.2' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@supabase/supabase-js@2.120.1',
+npm warn EBADENGINE   required: { node: '>=22.0.0' },
+npm warn EBADENGINE   current: { node: 'v20.17.0', npm: '10.8.2' }
+npm warn EBADENGINE }
+npm warn deprecated whatwg-encoding@1.0.5: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+npm warn deprecated stable@0.1.8: Modern JS already guarantees Array#sort() is a stable sort, so this library is deprecated. See the compatibility table on MDN: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort#browser_compatibility
+npm warn deprecated w3c-hr-time@1.0.2: Use your platform's native performance.now() and performance.timeOrigin.
+npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
+npm warn deprecated rollup-plugin-terser@7.0.2: This package has been deprecated and is no longer maintained. Please use @rollup/plugin-terser
+npm warn deprecated sourcemap-codec@1.4.8: Please use @jridgewell/sourcemap-codec instead
+npm warn deprecated q@1.5.1: You or someone you depend on is using Q, the JavaScript Promise library that gave JavaScript developers strong feelings about promises. They can almost certainly migrate to the native JavaScript promise now. Thank you literally everyone for joining me in this bet against the odds. Be excellent to each other.
+npm warn deprecated
+npm warn deprecated (For a CapTP with native promises, see @endo/eventual-send and @endo/captp)
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated domexception@2.0.1: Use your platform's native DOMException instead
+npm warn deprecated abab@2.0.6: Use your platform's native atob() and btoa() methods instead
+npm warn deprecated workbox-cacheable-response@6.6.0: workbox-background-sync@6.6.0
+npm warn deprecated @humanwhocodes/config-array@0.13.0: Use @eslint/config-array instead
+npm warn deprecated workbox-google-analytics@6.6.0: It is not compatible with newer versions of GA starting with v4, as long as you are using GAv3 it should be ok, but the package is not longer being maintained
+npm warn deprecated @babel/plugin-proposal-nullish-coalescing-operator@7.18.6: This proposal has been merged to the ECMAScript standard and thus this plugin is no longer maintained. Please use @babel/plugin-transform-nullish-coalescing-operator instead.
+npm warn deprecated @babel/plugin-proposal-class-properties@7.18.6: This proposal has been merged to the ECMAScript standard and thus this plugin is no longer maintained. Please use @babel/plugin-transform-class-properties instead.
+npm warn deprecated @babel/plugin-proposal-private-methods@7.18.6: This proposal has been merged to the ECMAScript standard and thus this plugin is no longer maintained. Please use @babel/plugin-transform-private-methods instead.
+npm warn deprecated @humanwhocodes/object-schema@2.0.3: Use @eslint/object-schema instead
+npm warn deprecated @babel/plugin-proposal-numeric-separator@7.18.6: This proposal has been merged to the ECMAScript standard and thus this plugin is no longer maintained. Please use @babel/plugin-transform-numeric-separator instead.
+npm warn deprecated @babel/plugin-proposal-optional-chaining@7.21.0: This proposal has been merged to the ECMAScript standard and thus this plugin is no longer maintained. Please use @babel/plugin-transform-optional-chaining instead.
+npm warn deprecated @babel/plugin-proposal-private-property-in-object@7.21.11: This proposal has been merged to the ECMAScript standard and thus this plugin is no longer maintained. Please use @babel/plugin-transform-private-property-in-object instead.
+npm warn deprecated uuid@8.3.2: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+npm warn deprecated svgo@1.3.2: This SVGO version is no longer supported. Upgrade to v2.x.x.
+npm warn deprecated eslint@8.57.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+
+added 1384 packages in 3m
+npm notice
+npm notice New major version of npm available! 10.8.2 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+[Pipeline] bat
+
+C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\ui>npm run build 
+
+> salesync-client@1.0.0 build
+> react-scripts build
+
+Creating an optimized production build...
+Compiled successfully.
+
+File sizes after gzip:
+
+  266.97 kB  build\static\js\main.afadda46.js
+  197.35 kB  build\static\js\436.4af23540.chunk.js
+  93.32 kB   build\static\js\194.55a0e36d.chunk.js
+  43.23 kB   build\static\js\714.adbd8f11.chunk.js
+  25.81 kB   build\static\js\456.c469bfe6.chunk.js
+  23.49 kB   build\static\js\472.92ecd4b9.chunk.js
+  16.59 kB   build\static\js\104.e9f966ae.chunk.js
+  13.1 kB    build\static\js\82.5aa7be79.chunk.js
+  12.35 kB   build\static\js\397.5d22ce12.chunk.js
+  11.33 kB   build\static\js\72.aca41bbe.chunk.js
+  7.34 kB    build\static\js\766.6a92b481.chunk.js
+  7.3 kB     build\static\js\320.450ac4c2.chunk.js
+  6.68 kB    build\static\js\794.82dae9ed.chunk.js
+  6.43 kB    build\static\js\43.70a712c4.chunk.js
+  4.95 kB    build\static\js\230.833d0607.chunk.js
+  4.36 kB    build\static\js\198.d85bb363.chunk.js
+  3.57 kB    build\static\js\227.2f33b5f4.chunk.js
+  3.15 kB    build\static\js\560.2cebd3be.chunk.js
+  2.93 kB    build\static\js\277.18f65a64.chunk.js
+  2.6 kB     build\static\js\314.1e382613.chunk.js
+  2.57 kB    build\static\js\434.4d38cba1.chunk.js
+  2.54 kB    build\static\js\385.3093ae84.chunk.js
+  2.54 kB    build\static\js\247.8e87c549.chunk.js
+  2.53 kB    build\static\js\285.a91bb74f.chunk.js
+  2.31 kB    build\static\js\232.d0ae8cb0.chunk.js
+  2.13 kB    build\static\js\589.8e4631de.chunk.js
+  2.06 kB    build\static\js\899.eaf20b46.chunk.js
+  619 B      build\static\css\main.b4b08771.css
+
+The project was built assuming it is hosted at /.
+You can control this with the homepage field in your package.json.
+
+The build folder is ready to be deployed.
+You may serve it with a static server:
+
+  npm install -g serve
+  serve -s build
+
+Find out more about deployment here:
+
+  https://cra.link/deployment
+
+[Pipeline] }
+[Pipeline] // dir
 [Pipeline] }
 [Pipeline] // stage
 [Pipeline] stage
 [Pipeline] { (Install print service packages)
-Stage "Install print service packages" skipped due to earlier failure(s)
-[Pipeline] getContext
+[Pipeline] dir
+Running in C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer
+[Pipeline] {
+[Pipeline] bat
+
+C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer>npm ci --no-audit --no-fund 
+
+added 215 packages in 17s
+[Pipeline] }
+[Pipeline] // dir
 [Pipeline] }
 [Pipeline] // stage
 [Pipeline] stage
 [Pipeline] { (Deploy web app)
-Stage "Deploy web app" skipped due to earlier failure(s)
-[Pipeline] getContext
+[Pipeline] bat
+
+
+------------------------------------------------------------------------------
+
+               Total    Copied   Skipped  Mismatch    FAILED    Extras
+    Dirs :         5         5         0         0         0         0
+   Files :        47        47         0         0         0         0
+   Bytes :    2.72 m    2.72 m         0         0         0         0
+   Times :   0:00:00   0:00:00                       0:00:00   0:00:00
+
+
+   Speed :            40316422 Bytes/sec.
+   Speed :            2306.924 MegaBytes/min.
+   Ended : Thursday, December 31, 2026 12:40:16 AM
+
 [Pipeline] }
 [Pipeline] // stage
 [Pipeline] stage
 [Pipeline] { (Deploy print service)
-Stage "Deploy print service" skipped due to earlier failure(s)
-[Pipeline] getContext
+[Pipeline] bat
+
+
+------------------------------------------------------------------------------
+
+               Total    Copied   Skipped  Mismatch    FAILED    Extras
+    Dirs :       723        40       683         0         0       222
+   Files :      5343      5343         0         0         0        69
+   Bytes :   22.01 m   22.01 m         0         0         0    34.7 k
+   Times :   0:00:08   0:00:07                       0:00:00   0:00:01
+
+
+   Speed :             2974961 Bytes/sec.
+   Speed :             170.228 MegaBytes/min.
+   Ended : Thursday, December 31, 2026 12:40:26 AM
+
+
+	  *EXTRA File 		   1.5 m	C:\SaleSyncPos\printserver\printer.zip
+	    New File  		     316	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\.env.example
+	    Newer     		     448	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\ecosystem.config.json
+	    Newer     		   90601	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\package-lock.json
+	    Newer     		     530	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\package.json
+	    Newer     		     104	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\Start_Print_Server.bat
+	    Newer     		     238	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\documentation\changes.sql
+	    Newer     		   10848	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\documentation\db.sql
+	    Newer     		    3166	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\src\server.js
+	  *EXTRA File 		   14947	C:\SaleSyncPos\printserver\src\routes\purchase - Copy.js
+	    Newer     		    1599	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\src\routes\display.js
+	    New File  		    2144	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\src\routes\email.js
+	    Newer     		    4596	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\src\routes\genericprint.js
+	    Newer     		    2969	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\src\routes\genericprintone.js
+	    Newer     		   15808	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\src\routes\purchase.js
+	    Newer     		     176	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\Notes.txt
+	    Newer     		    1839	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\system requirement.txt
+	    Newer     		     420	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\CashRegisterDisplay.csproj
+	    Newer     		    1143	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\CashRegisterDisplay.sln
+	    Newer     		     875	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\Program.cs
+	    Newer     		    8871	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\CashRegisterDisplay.deps.json
+	    Newer     		    5632	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\CashRegisterDisplay.dll
+	    Newer     		  151040	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\CashRegisterDisplay.exe
+	    Newer     		   10732	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\CashRegisterDisplay.pdb
+	    Newer     		     147	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\CashRegisterDisplay.runtimeconfig.json
+	    Newer     		  185616	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\System.CodeDom.dll
+	    Newer     		   38776	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\System.IO.Ports.dll
+	    Newer     		   74000	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\System.Management.dll
+	    Newer     		   69520	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\runtimes\linux\lib\netstandard2.0\System.IO.Ports.dll
+	    Newer     		    9824	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\runtimes\linux-arm\native\libSystem.IO.Ports.Native.so
+	    Newer     		   14368	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\runtimes\linux-arm64\native\libSystem.IO.Ports.Native.so
+	    Newer     		   18568	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\runtimes\linux-x64\native\libSystem.IO.Ports.Native.so
+	    Newer     		   68472	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\runtimes\osx\lib\netstandard2.0\System.IO.Ports.dll
+	    Newer     		   19068	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\runtimes\osx-x64\native\libSystem.IO.Ports.Native.dylib
+	    Newer     		  312072	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\runtimes\win\lib\net6.0\System.Management.dll
+	    Newer     		   75640	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Debug\net6.0\runtimes\win\lib\netstandard2.0\System.IO.Ports.dll
+	    Newer     		    8871	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\CashRegisterDisplay.deps.json
+	    Newer     		    5632	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\CashRegisterDisplay.dll
+	    Newer     		  147968	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\CashRegisterDisplay.exe
+	    Newer     		   10700	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\CashRegisterDisplay.pdb
+	    Newer     		     253	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\CashRegisterDisplay.runtimeconfig.json
+	    Newer     		  185616	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\System.CodeDom.dll
+	    Newer     		   38776	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\System.IO.Ports.dll
+	    Newer     		   74000	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\System.Management.dll
+	    Newer     		   69520	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\runtimes\linux\lib\netstandard2.0\System.IO.Ports.dll
+	    Newer     		    9824	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\runtimes\linux-arm\native\libSystem.IO.Ports.Native.so
+	    Newer     		   14368	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\runtimes\linux-arm64\native\libSystem.IO.Ports.Native.so
+	    Newer     		   18568	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\runtimes\linux-x64\native\libSystem.IO.Ports.Native.so
+	    Newer     		   68472	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\runtimes\osx\lib\netstandard2.0\System.IO.Ports.dll
+	    Newer     		   19068	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\runtimes\osx-x64\native\libSystem.IO.Ports.Native.dylib
+	    Newer     		  312072	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\runtimes\win\lib\net6.0\System.Management.dll
+	    Newer     		   75640	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\CashRegisterDisplay\bin\Release\net6.0\runtimes\win\lib\netstandard2.0\System.IO.Ports.dll
+	    Newer     		     249	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\Printer\Printer.csproj
+	    Newer     		    1120	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\Printer\Printer.sln
+	    Newer     		   27636	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\Printer\Program.cs
+	    Newer     		     413	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\Printer\bin\Debug\net6.0\Printer.deps.json
+	    Newer     		   14848	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\Printer\bin\Debug\net6.0\Printer.dll
+	    Newer     		  151040	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\Printer\bin\Debug\net6.0\Printer.exe
+	    Newer     		   16236	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\Printer\bin\Debug\net6.0\Printer.pdb
+	    Newer     		     147	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\Printer\bin\Debug\net6.0\Printer.runtimeconfig.json
+	    Newer     		     413	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\Printer\bin\Release\net6.0\Printer.deps.json
+	    Newer     		   11264	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\Printer\bin\Release\net6.0\Printer.dll
+	    Newer     		  147968	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\Printer\bin\Release\net6.0\Printer.exe
+	    Newer     		   12256	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\Printer\bin\Release\net6.0\Printer.pdb
+	    Newer     		     253	C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\printer\vbexe\Printer\bin\Release\net6.0\Printer.runtimeconfig.json
+
+------------------------------------------------------------------------------
+
+               Total    Copied   Skipped  Mismatch    FAILED    Extras
+    Dirs :        56         0        56         0         0         6
+   Files :        63        63         0         0         0         3
+   Bytes :    2.52 m    2.52 m         0         0         0    1.54 m
+   Times :   0:00:00   0:00:00                       0:00:00   0:00:00
+
+
+   Speed :            17053916 Bytes/sec.
+   Speed :             975.832 MegaBytes/min.
+   Ended : Thursday, December 31, 2026 12:40:26 AM
+
 [Pipeline] }
 [Pipeline] // stage
 [Pipeline] stage
 [Pipeline] { (Check print service)
-Stage "Check print service" skipped due to earlier failure(s)
-[Pipeline] getContext
+[Pipeline] script
+[Pipeline] {
+[Pipeline] fileExists
+[Pipeline] sleep
+Sleeping for 10 sec
+[Pipeline] bat
+[Pipeline] unstable
+WARNING: The print service is not answering on port 4000. Check it with: pm2 status
+[Pipeline] }
+[Pipeline] // script
 [Pipeline] }
 [Pipeline] // stage
 [Pipeline] }
@@ -64,5 +314,4 @@ Stage "Check print service" skipped due to earlier failure(s)
 [Pipeline] }
 [Pipeline] // node
 [Pipeline] End of Pipeline
-ERROR: Could not find credentials entry with ID 'salesync-ui-env'
-Finished: FAILURE
+Finished: UNSTABLE
