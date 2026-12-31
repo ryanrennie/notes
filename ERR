@@ -1,13 +1,118 @@
-1. Give the API's user access to every table and ID sequence:                                                                          │                                                                                         
-  GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ims_user;                                                       │                                                                                         
-  GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO ims_user;                                                             │                                                                                         
-  2. Create the superadmin, the same way the API does. Password M@nager11*; the long code is its bcrypt hash from DataInitializer.java:  │                                                                                         
-  INSERT INTO users (username, password, first_name, last_name, role_permissions, department_id, rank,                                   │                                                                                         
-                     account_status, super_admin, must_change_password)                                                                  │                                                                                         
-  SELECT 'superadmin', '$2a$10$WC2VDmu1cd5jhQp/uRFJIO8pXTtJ.s1vkty8jhsPD5tMOFkqk.Q5a', 'Super', 'Administrator',                         │                                No changes this session                                  
-         'rwx', (SELECT id FROM departments WHERE code = 'SENIOR'), 'Super Administrator', 'active', TRUE, FALSE                         │                                                                                         
-  WHERE NOT EXISTS (SELECT 1 FROM users WHERE super_admin OR username = 'superadmin');                                                   │                                                                                         
-  If this fails with "duplicate key", run Check structure.bat option 2 first. It moves the ID sequences forward. Then run the insert     │                                                                                         
-  again.                                                                                                                                 │                                                                                         
-                                                                                                                                         │                                                                                         
-  3. Restart the API with docker restart ims-api, and sign in as superadmin.
+Skip to content
+
+Jenkins
+SALESYNCGITHUB
+#1
+Search
+Manage Jenkins
+admin
+Status
+Changes
+Console Output
+Delete build ‘#1’
+Pipeline Overview
+Edit build information
+Restart from Stage
+Replay
+Pipeline Steps
+Workspaces
+Console
+Download
+
+Copy
+View as plain text
+Started by user admin
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Pull from GitHub)
+[Pipeline] git
+The recommended git tool is: NONE
+using credential github-token
+Cloning the remote Git repository
+Cloning repository https://github.com/ryanrennie/salesynconline.git
+ > git.exe init C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB # timeout=10
+ERROR: Error cloning remote repo 'origin'
+hudson.plugins.git.GitException: Could not init C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB
+	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl$5.execute(CliGitAPIImpl.java:1127)
+	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl$2.execute(CliGitAPIImpl.java:873)
+	at PluginClassLoader for git//hudson.plugins.git.GitSCM.retrieveChanges(GitSCM.java:1240)
+	at PluginClassLoader for git//hudson.plugins.git.GitSCM._checkout(GitSCM.java:1328)
+	at PluginClassLoader for git//hudson.plugins.git.GitSCM.checkout(GitSCM.java:1299)
+	at PluginClassLoader for workflow-scm-step//org.jenkinsci.plugins.workflow.steps.scm.SCMStep.checkout(SCMStep.java:136)
+	at PluginClassLoader for workflow-scm-step//org.jenkinsci.plugins.workflow.steps.scm.SCMStep$StepExecutionImpl.run(SCMStep.java:101)
+	at PluginClassLoader for workflow-scm-step//org.jenkinsci.plugins.workflow.steps.scm.SCMStep$StepExecutionImpl.run(SCMStep.java:88)
+	at PluginClassLoader for workflow-step-api//org.jenkinsci.plugins.workflow.steps.SynchronousNonBlockingStepExecution.lambda$start$0(SynchronousNonBlockingStepExecution.java:49)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: hudson.plugins.git.GitException: Error performing git command: git.exe init C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB
+	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl.launchCommandIn(CliGitAPIImpl.java:3261)
+	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl.launchCommandIn(CliGitAPIImpl.java:3165)
+	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl.launchCommandIn(CliGitAPIImpl.java:3160)
+	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl.launchCommand(CliGitAPIImpl.java:2100)
+	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl$5.execute(CliGitAPIImpl.java:1125)
+	... 13 more
+Caused by: java.io.IOException: Cannot run program "git.exe" (in directory "C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB"): CreateProcess error=2, The system cannot find the file specified
+	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1170)
+	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1089)
+	at hudson.Proc$LocalProc.<init>(Proc.java:249)
+	at hudson.Proc$LocalProc.<init>(Proc.java:218)
+	at hudson.Launcher$LocalLauncher.launch(Launcher.java:995)
+	at hudson.Launcher$ProcStarter.start(Launcher.java:507)
+	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl.launchCommandIn(CliGitAPIImpl.java:3238)
+	... 17 more
+Caused by: java.io.IOException: CreateProcess error=2, The system cannot find the file specified
+	at java.base/java.lang.ProcessImpl.create(Native Method)
+	at java.base/java.lang.ProcessImpl.<init>(ProcessImpl.java:506)
+	at java.base/java.lang.ProcessImpl.start(ProcessImpl.java:159)
+	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1126)
+	... 23 more
+ERROR: Error cloning remote repo 'origin'
+ERROR: Maximum checkout retry attempts reached, aborting
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build web app)
+Stage "Build web app" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Install print service packages)
+Stage "Install print service packages" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Deploy web app)
+Stage "Deploy web app" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Deploy print service)
+Stage "Deploy print service" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Check print service)
+Stage "Check print service" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+ERROR: Error cloning remote repo 'origin'
+Finished: FAILURE
+Jenkins 2.580.3
