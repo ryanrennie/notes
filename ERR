@@ -1,26 +1,3 @@
-Skip to content
-
-Jenkins
-SALESYNCGITHUB
-#1
-Search
-Manage Jenkins
-admin
-Status
-Changes
-Console Output
-Delete build ‘#1’
-Pipeline Overview
-Edit build information
-Restart from Stage
-Replay
-Pipeline Steps
-Workspaces
-Console
-Download
-
-Copy
-View as plain text
 Started by user admin
 [Pipeline] Start of Pipeline
 [Pipeline] node
@@ -36,52 +13,28 @@ using credential github-token
 Cloning the remote Git repository
 Cloning repository https://github.com/ryanrennie/salesynconline.git
  > git.exe init C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB # timeout=10
-ERROR: Error cloning remote repo 'origin'
-hudson.plugins.git.GitException: Could not init C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB
-	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl$5.execute(CliGitAPIImpl.java:1127)
-	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl$2.execute(CliGitAPIImpl.java:873)
-	at PluginClassLoader for git//hudson.plugins.git.GitSCM.retrieveChanges(GitSCM.java:1240)
-	at PluginClassLoader for git//hudson.plugins.git.GitSCM._checkout(GitSCM.java:1328)
-	at PluginClassLoader for git//hudson.plugins.git.GitSCM.checkout(GitSCM.java:1299)
-	at PluginClassLoader for workflow-scm-step//org.jenkinsci.plugins.workflow.steps.scm.SCMStep.checkout(SCMStep.java:136)
-	at PluginClassLoader for workflow-scm-step//org.jenkinsci.plugins.workflow.steps.scm.SCMStep$StepExecutionImpl.run(SCMStep.java:101)
-	at PluginClassLoader for workflow-scm-step//org.jenkinsci.plugins.workflow.steps.scm.SCMStep$StepExecutionImpl.run(SCMStep.java:88)
-	at PluginClassLoader for workflow-step-api//org.jenkinsci.plugins.workflow.steps.SynchronousNonBlockingStepExecution.lambda$start$0(SynchronousNonBlockingStepExecution.java:49)
-	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
-	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
-	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
-	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
-	at java.base/java.lang.Thread.run(Thread.java:1583)
-Caused by: hudson.plugins.git.GitException: Error performing git command: git.exe init C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB
-	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl.launchCommandIn(CliGitAPIImpl.java:3261)
-	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl.launchCommandIn(CliGitAPIImpl.java:3165)
-	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl.launchCommandIn(CliGitAPIImpl.java:3160)
-	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl.launchCommand(CliGitAPIImpl.java:2100)
-	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl$5.execute(CliGitAPIImpl.java:1125)
-	... 13 more
-Caused by: java.io.IOException: Cannot run program "git.exe" (in directory "C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB"): CreateProcess error=2, The system cannot find the file specified
-	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1170)
-	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1089)
-	at hudson.Proc$LocalProc.<init>(Proc.java:249)
-	at hudson.Proc$LocalProc.<init>(Proc.java:218)
-	at hudson.Launcher$LocalLauncher.launch(Launcher.java:995)
-	at hudson.Launcher$ProcStarter.start(Launcher.java:507)
-	at PluginClassLoader for git-client//org.jenkinsci.plugins.gitclient.CliGitAPIImpl.launchCommandIn(CliGitAPIImpl.java:3238)
-	... 17 more
-Caused by: java.io.IOException: CreateProcess error=2, The system cannot find the file specified
-	at java.base/java.lang.ProcessImpl.create(Native Method)
-	at java.base/java.lang.ProcessImpl.<init>(ProcessImpl.java:506)
-	at java.base/java.lang.ProcessImpl.start(ProcessImpl.java:159)
-	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1126)
-	... 23 more
-ERROR: Error cloning remote repo 'origin'
-ERROR: Maximum checkout retry attempts reached, aborting
+Fetching upstream changes from https://github.com/ryanrennie/salesynconline.git
+ > git.exe --version # timeout=10
+ > git --version # 'git version 2.56.1.windows.2'
+using GIT_ASKPASS to set credentials 
+ > git.exe fetch --tags --force --progress -- https://github.com/ryanrennie/salesynconline.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+ > git.exe config remote.origin.url https://github.com/ryanrennie/salesynconline.git # timeout=10
+ > git.exe config --add remote.origin.fetch +refs/heads/*:refs/remotes/origin/* # timeout=10
+Avoid second fetch
+ > git.exe rev-parse "refs/remotes/origin/main^{commit}" # timeout=10
+Checking out Revision 7232b57d0725051f81eda76592c50e599acd0628 (refs/remotes/origin/main)
+ > git.exe config core.sparsecheckout # timeout=10
+ > git.exe checkout -f 7232b57d0725051f81eda76592c50e599acd0628 # timeout=10
+ > git.exe branch -a -v --no-abbrev # timeout=10
+ > git.exe checkout -b main 7232b57d0725051f81eda76592c50e599acd0628 # timeout=10
+Commit message: "Deploy the print service from the Jenkins pipeline"
+First time build. Skipping changelog.
 [Pipeline] }
 [Pipeline] // stage
 [Pipeline] stage
 [Pipeline] { (Build web app)
-Stage "Build web app" skipped due to earlier failure(s)
-[Pipeline] getContext
+[Pipeline] withCredentials
+[Pipeline] // withCredentials
 [Pipeline] }
 [Pipeline] // stage
 [Pipeline] stage
@@ -113,6 +66,5 @@ Stage "Check print service" skipped due to earlier failure(s)
 [Pipeline] }
 [Pipeline] // node
 [Pipeline] End of Pipeline
-ERROR: Error cloning remote repo 'origin'
+ERROR: Could not find credentials entry with ID 'salesync-ui-env'
 Finished: FAILURE
-Jenkins 2.580.3
