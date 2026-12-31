@@ -1,0 +1,42 @@
+pipeline {
+    agent any
+    options {
+        disableConcurrentBuilds()
+    }
+    environment {
+        WEB_DIR = 'C:\\SaleSyncPos\\web'
+        CI = 'false'
+        GENERATE_SOURCEMAP = 'false'
+    }
+    stages {
+        stage('Pull from GitHub') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/ryanrennie/salesynconline.git',
+                    credentialsId: 'github-token'
+            }
+        }
+        stage('Build') {
+            steps {
+                withCredentials([file(credentialsId: 'salesync-ui-env', variable: 'UI_ENV')]) {
+                    bat 'copy /Y "%UI_ENV%" ui\\.env'
+                }
+                dir('ui') {
+                    bat 'npm ci --no-audit --no-fund'
+                    bat 'npm run build'
+                }
+            }
+        }
+        stage('Deploy') {
+            steps {
+                // PM2 serves WEB_DIR on port 3001 and picks up new files without a restart
+                bat '''
+                    @echo off
+                    robocopy "ui\\build" "%WEB_DIR%" /E /NFL /NDL /NJH /NP
+                    if %ERRORLEVEL% GEQ 8 exit /b 1
+                    exit /b 0
+                '''
+            }
+        }
+    }
+}
