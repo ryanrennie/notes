@@ -10,25 +10,23 @@ Running on Jenkins in C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB
 [Pipeline] git
 The recommended git tool is: NONE
 using credential github-token
-Cloning the remote Git repository
-Cloning repository https://github.com/ryanrennie/salesynconline.git
- > git.exe init C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB # timeout=10
+ > git.exe rev-parse --resolve-git-dir C:\ProgramData\Jenkins\.jenkins\workspace\SALESYNCGITHUB\.git # timeout=10
+Fetching changes from the remote Git repository
+ > git.exe config remote.origin.url https://github.com/ryanrennie/salesynconline.git # timeout=10
 Fetching upstream changes from https://github.com/ryanrennie/salesynconline.git
  > git.exe --version # timeout=10
  > git --version # 'git version 2.56.1.windows.2'
 using GIT_ASKPASS to set credentials 
  > git.exe fetch --tags --force --progress -- https://github.com/ryanrennie/salesynconline.git +refs/heads/*:refs/remotes/origin/* # timeout=10
- > git.exe config remote.origin.url https://github.com/ryanrennie/salesynconline.git # timeout=10
- > git.exe config --add remote.origin.fetch +refs/heads/*:refs/remotes/origin/* # timeout=10
-Avoid second fetch
  > git.exe rev-parse "refs/remotes/origin/main^{commit}" # timeout=10
 Checking out Revision 7232b57d0725051f81eda76592c50e599acd0628 (refs/remotes/origin/main)
  > git.exe config core.sparsecheckout # timeout=10
  > git.exe checkout -f 7232b57d0725051f81eda76592c50e599acd0628 # timeout=10
  > git.exe branch -a -v --no-abbrev # timeout=10
+ > git.exe branch -D main # timeout=10
  > git.exe checkout -b main 7232b57d0725051f81eda76592c50e599acd0628 # timeout=10
 Commit message: "Deploy the print service from the Jenkins pipeline"
-First time build. Skipping changelog.
+ > git.exe rev-list --no-walk 7232b57d0725051f81eda76592c50e599acd0628 # timeout=10
 [Pipeline] }
 [Pipeline] // stage
 [Pipeline] stage
